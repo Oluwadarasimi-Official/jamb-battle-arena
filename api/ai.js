@@ -5,7 +5,7 @@
 //   GROQ_API_KEY   (Groq)                                   — fallback
 // If no key is set or the provider fails, returns {text:null} and the
 // client instantly uses its built-in explanations/banter. Battle never waits.
-const TIMEOUT_MS = 7000;
+const TIMEOUT_MS = 9000;
 
 async function callChat(url, key, model, prompt) {
   const ctl = new AbortController();
@@ -13,7 +13,7 @@ async function callChat(url, key, model, prompt) {
   try {
     const r = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${String(key).trim()}` },
       body: JSON.stringify({
         model,
         messages: [
@@ -25,12 +25,12 @@ async function callChat(url, key, model, prompt) {
       }),
       signal: ctl.signal,
     });
-    if (!r.ok) return null;
+    if (!r.ok) return { text: null, status: r.status };
     const d = await r.json();
     const text = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
-    return text ? String(text).trim().slice(0, 600) : null;
-  } catch {
-    return null;
+    return { text: text ? String(text).trim().slice(0, 600) : null, status: r.status };
+  } catch (e) {
+    return { text: null, status: e && e.name === 'AbortError' ? 'timeout' : 'network' };
   } finally {
     clearTimeout(h);
   }
@@ -58,15 +58,23 @@ module.exports = async (req, res) => {
   const prompt = buildPrompt(body.kind, body);
   if (!prompt) return res.status(400).json({ text: null });
 
+  const clean = v => (v && String(v).trim() ? String(v).trim() : null);
+  const darax = clean(process.env.DARAX_API_KEY);
+  const gemini = clean(process.env.GEMINI_API_KEY);
+  const groq = clean(process.env.GROQ_API_KEY);
+
   const providers = [
-    process.env.DARAX_API_KEY && ['https://official-darax.vercel.app/api/v1/chat/completions', process.env.DARAX_API_KEY, 'darax-flash'],
-    process.env.GEMINI_API_KEY && ['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', process.env.GEMINI_API_KEY, 'gemini-2.0-flash'],
-    process.env.GROQ_API_KEY && ['https://api.groq.com/openai/v1/chat/completions', process.env.GROQ_API_KEY, 'llama-3.3-70b-versatile'],
+    darax && ['https://official-darax.vercel.app/api/v1/chat/completions', darax, 'darax-flash'],
+    gemini && ['https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', gemini, 'gemini-2.0-flash'],
+    groq && ['https://api.groq.com/openai/v1/chat/completions', groq, 'openai/gpt-oss-20b'],
+    groq && ['https://api.groq.com/openai/v1/chat/completions', groq, 'openai/gpt-oss-120b'],
   ].filter(Boolean);
 
+  const statuses = [];
   for (const [url, key, model] of providers) {
-    const text = await callChat(url, key, model, prompt);
-    if (text) return res.status(200).json({ text });
+    const out = await callChat(url, key, model, prompt);
+    statuses.push(out.status);
+    if (out.text) return res.status(200).json({ text: out.text });
   }
-  return res.status(200).json({ text: null, fallback: true });
+  return res.status(200).json({ text: null, fallback: true, providers: providers.length, statuses });
 };

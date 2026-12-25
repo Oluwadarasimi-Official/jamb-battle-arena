@@ -735,9 +735,18 @@ function openLobby(){
     dates:`${new Date(start).toISOString().replace(/[-:]/g,'').split('.')[0]}Z/${new Date(end).toISOString().replace(/[-:]/g,'').split('.')[0]}Z`,
     details:`${subjectsLabel(c.subjects)} challenge — join here: ${inviteURL()}`});
   $('#btn-gcal').href='https://calendar.google.com/calendar/render?'+gcal;
-  saveWaiting(c);broadcastAccepted(c);
+  if(c.isHost)saveWaiting(c);
+  updateAcceptBtn();
   show('screen-lobby');
   clearInterval(lobbyTimer);tickLobby();lobbyTimer=setInterval(tickLobby,500);
+}
+function hasAccepted(c){return c.isHost||localStorage.getItem('jba_accepted_'+c.room)==='1'}
+function updateAcceptBtn(){
+  const c=challenge,b=$('#btn-lobby-accept');if(!c||!b)return;
+  if(c.isHost){b.hidden=true;return}
+  b.hidden=false;
+  if(hasAccepted(c)){b.disabled=true;b.textContent='Challenge accepted ✓'}
+  else{b.disabled=false;b.textContent='Accept challenge'}
 }
 function tickLobby(){
   const c=challenge;if(!c)return;
@@ -746,7 +755,7 @@ function tickLobby(){
     const graceEnd=c.time?c.time+30*60*1000:Infinity;
     if(now<=graceEnd){
       $('#cd-num').textContent='LIVE';$('#cd-label').textContent='battle don open';
-      btn.disabled=false;btn.textContent='Start battle';
+      btn.disabled=!hasAccepted(c);btn.textContent=hasAccepted(c)?'Start battle':'Accept challenge first';
     }else{
       $('#cd-num').textContent='—';$('#cd-label').textContent='challenge time don pass';
       btn.disabled=false;btn.textContent='Play am as practice';
@@ -758,8 +767,15 @@ function tickLobby(){
   const h=Math.floor(diff/3600000),m=Math.floor(diff%3600000/60000),s=Math.floor(diff%60000/1000);
   $('#cd-num').textContent=(h>0?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
   $('#cd-label').textContent='until battle time';
-  btn.disabled=true;btn.textContent='Waiting for battle time…';
+  btn.disabled=true;btn.textContent=hasAccepted(c)?'Waiting for battle time…':'Accept challenge first';
 }
+$('#btn-lobby-accept').addEventListener('click',()=>{
+  const c=challenge;if(!c||c.isHost)return;
+  localStorage.setItem('jba_accepted_'+c.room,'1');
+  saveWaiting(c);broadcastAccepted(c);updateAcceptBtn();tickLobby();
+  toast('Challenge accepted — '+c.host+' go see say you don accept');
+  if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(updateNotifyBtn);
+});
 $('#btn-lobby-start').addEventListener('click',()=>{
   const c=challenge;if(!c)return;
   if(c.time&&Date.now()<c.time){toast('Battle never open — wait for the time');return}

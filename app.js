@@ -890,6 +890,7 @@ function renderWaiting(){
     return `<article class="wait-card">
       <strong>${esc(subjectsLabel(w.subjects))} Battle</strong>
       <small>${w.isHost?'You challenged a friend':esc(w.host)+' challenged you'} · ${w.items.length} questions<br>Battle time: ${esc(when)}</small>
+      ${w.time&&w.time>Date.now()?`<div class="wait-countdown" data-countdown="${w.time}">Starts in …</div>`:''}
       <span class="wait-status ${cls}">${esc(label)}</span>
       <div class="wait-actions">
         <button class="btn btn-teal btn-sm" data-wait-open="${esc(w.room)}">Open</button>
@@ -898,6 +899,7 @@ function renderWaiting(){
       </div></article>`;
   }).join('');
   updateNotifyBtn();
+  if(typeof tickCountdowns==='function')tickCountdowns();
 }
 function updateNotifyBtn(){
   const b=$('#btn-notify');if(!b)return;
@@ -978,6 +980,16 @@ $('#btn-notify').addEventListener('click',async()=>{
 });
 renderWaiting();watchWaiting();checkWaitingTimes();
 setInterval(checkWaitingTimes,15000);
+function tickCountdowns(){
+  $$('[data-countdown]').forEach(el=>{
+    const diff=Number(el.dataset.countdown)-Date.now();
+    if(diff<=0){el.textContent='Battle don open — start now';return}
+    const d=Math.floor(diff/86400000),h=Math.floor(diff%86400000/3600000),
+      m=Math.floor(diff%3600000/60000),sec=Math.floor(diff%60000/1000);
+    el.textContent='Starts in '+(d>0?d+'d ':'')+(h>0||d>0?h+'h ':'')+m+'m '+String(sec).padStart(2,'0')+'s';
+  });
+}
+tickCountdowns();setInterval(tickCountdowns,1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkWaitingTimes();watchWaiting()}});
 
 /* ---------- boot: invite link? ---------- */

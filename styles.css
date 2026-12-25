@@ -331,3 +331,4 @@ img.brand-mark{width:48px;height:48px;border-radius:14px}
 .wait-status.expired{background:#f1f5f9;color:#64748b}
 .wait-actions{display:flex;gap:8px;margin-top:10px}
 .wait-actions .btn{flex:1}
+.wait-countdown{margin-top:8px;font-weight:900;font-size:1.02rem;color:#0f766e;font-variant-numeric:tabular-nums}

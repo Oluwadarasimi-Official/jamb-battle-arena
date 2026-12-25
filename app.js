@@ -822,5 +822,17 @@ window.addEventListener('appinstalled',()=>{$('#install-banner').hidden=true;toa
 })();
 
 if('serviceWorker' in navigator){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloading=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(hadController&&!reloading){reloading=true;location.reload()}
+  });
+  window.addEventListener('load',async()=>{
+    try{
+      const reg=await navigator.serviceWorker.register('sw.js');
+      reg.update();
+      setInterval(()=>reg.update(),30*60*1000);
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update()});
+    }catch{}
+  });
 }

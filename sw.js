@@ -1,25 +1,11 @@
-const CACHE='jba-v9';
-const ASSETS=['/','/index.html','/styles.css','/app.js','/config.js','/manifest.webmanifest','/data/accounting.js','/data/agricultural-science.js','/data/biology.js','/data/chemistry.js','/data/commerce.js','/data/computer-studies.js','/data/crs.js','/data/economics.js','/data/english.js','/data/geography.js','/data/government.js','/data/irs.js','/data/literature.js','/data/mathematics.js','/data/physics.js','/data/yoruba.js',
-  '/icons/logo.png','/icons/logo-mark.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png',
-  '/data/english.js','/data/biology.js','/data/chemistry.js','/data/physics.js'];
-self.addEventListener('install',e=>{
-  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
-});
+// One-time cache kill-switch: clears stale v1-v8 caches that trapped old versions.
+self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('activate',e=>{
-  e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))
-    .then(()=>self.clients.claim()));
-});
-self.addEventListener('fetch',e=>{
-  const url=new URL(e.request.url);
-  if(e.request.method!=='GET'||url.origin!==location.origin||url.pathname.startsWith('/api/'))return;
-  const isNav=e.request.mode==='navigate'||/\.(js|css|html|webmanifest)$/.test(url.pathname);
-  e.respondWith(
-    caches.match(e.request,{ignoreSearch:true}).then(hit=>{
-      const net=fetch(e.request).then(res=>{
-        if(res.ok){const copy=res.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}
-        return res;
-      }).catch(()=>hit);
-      return isNav?net.then(r=>r||hit):(hit||net);
-    })
-  );
+  e.waitUntil((async()=>{
+    const ks=await caches.keys();
+    await Promise.all(ks.map(k=>caches.delete(k)));
+    await self.registration.unregister();
+    const clients=await self.clients.matchAll({type:'window'});
+    clients.forEach(c=>c.navigate(c.url));
+  })());
 });

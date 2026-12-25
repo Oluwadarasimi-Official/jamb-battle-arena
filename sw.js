@@ -1,6 +1,6 @@
-const CACHE='jba-v2';
+const CACHE='jba-v3';
 const ASSETS=['/','/index.html','/styles.css','/app.js','/config.js','/manifest.webmanifest',
-  '/icons/logo.svg','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png',
+  '/icons/logo.png','/icons/logo-mark.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png',
   '/data/english.js','/data/biology.js','/data/chemistry.js','/data/physics.js'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));

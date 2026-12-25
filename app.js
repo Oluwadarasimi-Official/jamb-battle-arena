@@ -829,7 +829,7 @@ if('serviceWorker' in navigator){
   });
   window.addEventListener('load',async()=>{
     try{
-      const reg=await navigator.serviceWorker.register('sw.js');
+      const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
       reg.update();
       setInterval(()=>reg.update(),30*60*1000);
       document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update()});

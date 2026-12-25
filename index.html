@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
 <div class="aurora" aria-hidden="true"></div>
@@ -35,7 +35,7 @@
     <header class="topbar">
       <div class="brand"><img class="brand-mark" src="icons/logo-mark.png" alt="" width="48" height="48">
       <div><strong>JAMB Battle Arena</strong><small>by Official Darax</small></div></div>
-      <div class="top-actions"><button class="install-btn" id="btn-install-top" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 21h16"/></svg>Install app</button>
+      <div class="top-actions"><button class="icon-btn bell-btn" id="btn-bell" aria-label="Waiting challenges and notifications"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg><span class="bell-badge" id="bell-badge" hidden>0</span></button><button class="install-btn" id="btn-install-top" type="button"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M4 21h16"/></svg>Install app</button>
       <button class="icon-btn" id="btn-board" aria-label="Leaderboard"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg></button></div>
     </header>
 
@@ -96,14 +96,6 @@
     <button class="btn btn-primary btn-big" id="btn-start">Start battle
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
     </button>
-    <section class="waiting" id="waiting-section" aria-label="Waiting challenges">
-      <div class="waiting-head">
-        <div><h2>Waiting challenges</h2><small>Challenges you created or accepted</small></div>
-        <button class="preset" id="btn-notify" type="button">Turn on notifications</button>
-      </div>
-      <div id="waiting-list"></div>
-      <p class="waiting-empty" id="waiting-empty">No waiting challenge yet. Create one with Challenge mode, or open a friend's invite link — e go show here, and we go notify you when battle time reach.</p>
-    </section>
     <p class="fineprint">3,360 real questions · Science, Arts & Commercial from Darax JAMB Prep · works offline after first load</p>
 
     <footer class="foot">Built by <a href="https://theofficialdarasimi.vercel.app" target="_blank" rel="noopener">David Oluwadarasimi</a> · Official Darax · <a href="https://daraxjambprep.vercel.app" target="_blank" rel="noopener">Free JAMB Prep</a></footer>
@@ -232,8 +224,21 @@
   </div>
 
   <div class="toast" id="toast" hidden></div>
+  <div class="sidebar-overlay" id="sidebar-overlay" hidden>
+    <aside class="sidebar" aria-label="Waiting challenges sidebar">
+      <div class="sidebar-head"><strong>Notifications</strong><button class="icon-btn" id="btn-sidebar-close" aria-label="Close sidebar">✕</button></div>
+    <section class="waiting" id="waiting-section" aria-label="Waiting challenges">
+      <div class="waiting-head">
+        <div><h2>Waiting challenges</h2><small>Challenges you created or accepted</small></div>
+        <button class="preset" id="btn-notify" type="button">Turn on notifications</button>
+      </div>
+      <div id="waiting-list"></div>
+      <p class="waiting-empty" id="waiting-empty">No waiting challenge yet. Create one with Challenge mode, or open a friend's invite link — e go show here, and we go notify you when battle time reach.</p>
+    </section>
+    </aside>
+  </div>
 </main>
-<script src="config.js?v=13"></script>
-<script src="app.js?v=13" defer></script>
+<script src="config.js?v=14"></script>
+<script src="app.js?v=14" defer></script>
 </body>
 </html>

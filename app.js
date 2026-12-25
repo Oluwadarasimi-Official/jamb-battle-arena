@@ -899,6 +899,13 @@ function renderWaiting(){
       </div></article>`;
   }).join('');
   updateNotifyBtn();
+  const badge=$('#bell-badge');
+  if(badge){
+    const active=list.filter(w=>waitStatus(w)[0]!=='expired');
+    badge.hidden=active.length===0;
+    badge.textContent=active.length>9?'9+':String(active.length);
+    badge.classList.toggle('live',active.some(w=>waitStatus(w)[0]==='live'));
+  }
   if(typeof tickCountdowns==='function')tickCountdowns();
 }
 function updateNotifyBtn(){
@@ -979,6 +986,9 @@ $('#btn-notify').addEventListener('click',async()=>{
   if(perm==='granted')checkWaitingTimes();
 });
 renderWaiting();watchWaiting();checkWaitingTimes();
+$('#btn-bell').addEventListener('click',()=>{$('#sidebar-overlay').hidden=false;renderWaiting()});
+$('#btn-sidebar-close').addEventListener('click',()=>{$('#sidebar-overlay').hidden=true});
+$('#sidebar-overlay').addEventListener('click',e=>{if(e.target.id==='sidebar-overlay')e.currentTarget.hidden=true});
 setInterval(checkWaitingTimes,15000);
 function tickCountdowns(){
   $$('[data-countdown]').forEach(el=>{

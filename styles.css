@@ -332,3 +332,14 @@ img.brand-mark{width:48px;height:48px;border-radius:14px}
 .wait-actions{display:flex;gap:8px;margin-top:10px}
 .wait-actions .btn{flex:1}
 .wait-countdown{margin-top:8px;font-weight:900;font-size:1.02rem;color:#0f766e;font-variant-numeric:tabular-nums}
+.bell-btn{position:relative;flex:none}
+.bell-badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#dc2626;color:#fff;font-size:.68rem;font-weight:900;display:grid;place-items:center;border:2px solid #fff}
+.bell-badge.live{animation:bellPulse 1s infinite}
+@keyframes bellPulse{50%{transform:scale(1.18)}}
+.sidebar-overlay{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60}
+.sidebar{position:absolute;top:0;right:0;height:100dvh;width:min(88vw,380px);background:#f7f9fc;box-shadow:-18px 0 44px rgba(15,23,42,.25);padding:16px;overflow-y:auto;animation:slideIn .24s ease}
+@keyframes slideIn{from{transform:translateX(100%)}}
+.sidebar-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.sidebar-head strong{font-size:1.12rem}
+.sidebar .waiting{margin-top:0}
+@media (max-width:420px){.install-btn{padding:10px 9px}.brand small{display:none}}

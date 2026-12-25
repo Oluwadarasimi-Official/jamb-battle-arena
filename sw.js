@@ -1,4 +1,4 @@
-const CACHE='jba-v8';
+const CACHE='jba-v9';
 const ASSETS=['/','/index.html','/styles.css','/app.js','/config.js','/manifest.webmanifest','/data/accounting.js','/data/agricultural-science.js','/data/biology.js','/data/chemistry.js','/data/commerce.js','/data/computer-studies.js','/data/crs.js','/data/economics.js','/data/english.js','/data/geography.js','/data/government.js','/data/irs.js','/data/literature.js','/data/mathematics.js','/data/physics.js','/data/yoruba.js',
   '/icons/logo.png','/icons/logo-mark.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png',
   '/data/english.js','/data/biology.js','/data/chemistry.js','/data/physics.js'];
@@ -12,7 +12,7 @@ self.addEventListener('activate',e=>{
 self.addEventListener('fetch',e=>{
   const url=new URL(e.request.url);
   if(e.request.method!=='GET'||url.origin!==location.origin||url.pathname.startsWith('/api/'))return;
-  const isNav=e.request.mode==='navigate';
+  const isNav=e.request.mode==='navigate'||/\.(js|css|html|webmanifest)$/.test(url.pathname);
   e.respondWith(
     caches.match(e.request,{ignoreSearch:true}).then(hit=>{
       const net=fetch(e.request).then(res=>{

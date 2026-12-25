@@ -14,6 +14,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="theme-color" content="#f7f9fc">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,7 +33,7 @@
   <!-- HOME -->
   <section class="screen active" id="screen-home" aria-label="Home">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z" fill="#fff"/></svg></span>
+      <div class="brand"><img class="brand-mark" src="icons/logo.svg" alt="" width="42" height="42">
       <div><strong>JAMB Battle Arena</strong><small>by Official Darax</small></div></div>
       <button class="icon-btn" id="btn-board" aria-label="Leaderboard"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg></button>
     </header>
@@ -79,16 +80,16 @@
       <p class="when-summary" id="when-summary"></p>
     </div>
 
-    <button class="btn btn-primary btn-big" id="btn-start">Start battle
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </button>
-    <p class="fineprint">840 real questions from Darax JAMB Prep · works offline after first load</p>
-
     <div class="install-banner" id="install-banner" hidden>
       <div><strong>Get the app</strong><span id="install-text">Install Battle Arena for faster, offline battles.</span></div>
       <button class="btn btn-teal btn-sm" id="btn-install">Install</button>
       <button class="dismiss" id="btn-install-dismiss" aria-label="Dismiss">×</button>
     </div>
+
+    <button class="btn btn-primary btn-big" id="btn-start">Start battle
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+    <p class="fineprint">840 real questions from Darax JAMB Prep · works offline after first load</p>
 
     <footer class="foot">Built by <a href="https://theofficialdarasimi.vercel.app" target="_blank" rel="noopener">David Oluwadarasimi</a> · Official Darax · <a href="https://daraxjambprep.vercel.app" target="_blank" rel="noopener">Free JAMB Prep</a></footer>
   </section>
@@ -96,7 +97,7 @@
   <!-- LOBBY -->
   <section class="screen" id="screen-lobby" aria-label="Challenge lobby">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z" fill="#fff"/></svg></span>
+      <div class="brand"><img class="brand-mark" src="icons/logo.svg" alt="" width="42" height="42">
       <div><strong>Challenge Lobby</strong><small>JAMB Battle Arena</small></div></div>
     </header>
     <div class="lobby-card">
@@ -124,7 +125,7 @@
   <!-- SEARCHING -->
   <section class="screen" id="screen-search" aria-label="Finding match">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z" fill="#fff"/></svg></span>
+      <div class="brand"><img class="brand-mark" src="icons/logo.svg" alt="" width="42" height="42">
       <div><strong>Find Match</strong><small>Random online pairing</small></div></div>
     </header>
     <div class="search-card">

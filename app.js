@@ -37,7 +37,7 @@ function renderSubjects(){
     <button class="subject ${selectedSubjects.has(id)?'selected':''}" data-subject="${id}" aria-pressed="${selectedSubjects.has(id)}">
       <span class="check">${selectedSubjects.has(id)?'✓':''}</span>
       <span class="s-icon" style="background:${s.bg}"><svg viewBox="0 0 24 24" width="19" height="19">${s.icon.replaceAll('COLOR',s.color)}</svg></span>
-      <strong>${s.name}</strong><small>210 questions</small>
+      <span class="s-text"><strong>${s.name}</strong><small>210 questions</small></span>
     </button>`).join('');
   const n=selectedSubjects.size;
   $('#subject-count').textContent=`${n} subject${n>1?'s':''} selected`;

@@ -1,4 +1,4 @@
-const CACHE='jba-v10';
+const CACHE='jba-v11';
 const ASSETS=['/','/index.html','/styles.css','/app.js','/config.js','/manifest.webmanifest','/data/accounting.js','/data/agricultural-science.js','/data/biology.js','/data/chemistry.js','/data/commerce.js','/data/computer-studies.js','/data/crs.js','/data/economics.js','/data/english.js','/data/geography.js','/data/government.js','/data/irs.js','/data/literature.js','/data/mathematics.js','/data/physics.js','/data/yoruba.js',
   '/icons/logo.png','/icons/logo-mark.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png',
   '/data/english.js','/data/biology.js','/data/chemistry.js','/data/physics.js'];
@@ -22,4 +22,12 @@ self.addEventListener('fetch',e=>{
       return isNav?net.then(r=>r||hit):(hit||net);
     })
   );
+});
+self.addEventListener('notificationclick',e=>{
+  e.notification.close();
+  const url=(e.notification.data&&e.notification.data.url)||'/';
+  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(cs=>{
+    for(const c of cs){if('focus' in c){c.navigate(url);return c.focus()}}
+    return clients.openWindow(url);
+  }));
 });

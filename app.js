@@ -707,6 +707,7 @@ $('#btn-start').addEventListener('click',async()=>{
       const items=await buildSet(subjects,qCount,room);
       challenge={room,subjects,items,host:name,time:t,hostScore:null,hostCorrect:null,isHost:true};
       history.replaceState(null,'',challengeURL({subjects,items,name,time:t,room}));
+      saveWaiting(challenge);
       openLobby();
     }
   }catch{toast('Questions no load — check connection, try again.')}
@@ -734,6 +735,7 @@ function openLobby(){
     dates:`${new Date(start).toISOString().replace(/[-:]/g,'').split('.')[0]}Z/${new Date(end).toISOString().replace(/[-:]/g,'').split('.')[0]}Z`,
     details:`${subjectsLabel(c.subjects)} challenge — join here: ${inviteURL()}`});
   $('#btn-gcal').href='https://calendar.google.com/calendar/render?'+gcal;
+  saveWaiting(c);broadcastAccepted(c);
   show('screen-lobby');
   clearInterval(lobbyTimer);tickLobby();lobbyTimer=setInterval(tickLobby,500);
 }
@@ -792,7 +794,7 @@ $('#btn-ics').addEventListener('click',()=>{
 });
 $('#btn-lobby-home').addEventListener('click',()=>{
   challenge=null;clearInterval(lobbyTimer);
-  history.replaceState(null,'',location.pathname);show('screen-home');
+  history.replaceState(null,'',location.pathname);renderWaiting();show('screen-home');
 });
 
 /* ---------- leaderboard ---------- */
@@ -839,6 +841,128 @@ $('#btn-install-dismiss').addEventListener('click',()=>{
   $('#install-banner').hidden=true;
 });
 window.addEventListener('appinstalled',()=>{$('#install-banner').hidden=true;const t=$('#btn-install-top');if(t)t.hidden=true;toast('Battle Arena installed')});
+
+
+/* ---------- waiting challenges + notifications ---------- */
+function loadWaiting(){try{return JSON.parse(localStorage.getItem('jba_waiting')||'[]')}catch{return[]}}
+function storeWaiting(list){localStorage.setItem('jba_waiting',JSON.stringify(list.slice(0,20)))}
+function saveWaiting(c){
+  if(!c||!c.room)return;
+  const list=loadWaiting();
+  const url=challengeURL({subjects:c.subjects,items:c.items,name:c.host,time:c.time,room:c.room});
+  const existing=list.find(w=>w.room===c.room);
+  const entry={room:c.room,subjects:c.subjects,items:c.items,host:c.host,time:c.time||null,
+    isHost:!!c.isHost,url,acceptedBy:existing?existing.acceptedBy:null,
+    notified:existing?existing.notified:false,createdAt:existing?existing.createdAt:Date.now()};
+  storeWaiting([entry,...list.filter(w=>w.room!==c.room)]);
+  renderWaiting();watchWaiting();
+}
+function waitStatus(w){
+  const now=Date.now();
+  if(w.time&&now>w.time+30*60*1000)return['expired','Time don pass'];
+  if(!w.time||w.time<=now)return['live','Live now — you can start'];
+  if(w.acceptedBy)return['accepted','Accepted by '+w.acceptedBy+' — waiting for time'];
+  return['waiting',w.isHost?'Waiting for opponent to accept':'Accepted — waiting for time'];
+}
+function renderWaiting(){
+  const list=loadWaiting();
+  const box=$('#waiting-list');if(!box)return;
+  $('#waiting-empty').hidden=list.length>0;
+  box.innerHTML=list.map(w=>{
+    const [cls,label]=waitStatus(w);
+    const when=w.time?fmtWAT(w.time):'Open now';
+    return `<article class="wait-card">
+      <strong>${esc(subjectsLabel(w.subjects))} Battle</strong>
+      <small>${w.isHost?'You challenged a friend':esc(w.host)+' challenged you'} · ${w.items.length} questions<br>Battle time: ${esc(when)}</small>
+      <span class="wait-status ${cls}">${esc(label)}</span>
+      <div class="wait-actions">
+        <button class="btn btn-teal btn-sm" data-wait-open="${esc(w.room)}">Open</button>
+        <button class="btn btn-ghost btn-sm" data-wait-share="${esc(w.room)}">Share</button>
+        <button class="btn btn-ghost btn-sm" data-wait-remove="${esc(w.room)}">Remove</button>
+      </div></article>`;
+  }).join('');
+  updateNotifyBtn();
+}
+function updateNotifyBtn(){
+  const b=$('#btn-notify');if(!b)return;
+  if(!('Notification' in window)){b.textContent='Notifications no supported';b.disabled=true;return}
+  b.textContent=Notification.permission==='granted'?'Notifications on ✓':
+    Notification.permission==='denied'?'Notifications blocked':'Turn on notifications';
+}
+async function notifyUser(title,body,url){
+  toast(title);
+  if(navigator.vibrate)navigator.vibrate([120,60,120]);
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    await reg.showNotification(title,{body,icon:'icons/icon-192.png',badge:'icons/icon-192.png',
+      tag:'jba-'+url,data:{url}});
+  }catch{try{new Notification(title,{body,icon:'icons/icon-192.png'})}catch{}}
+}
+function checkWaitingTimes(){
+  const list=loadWaiting();let changed=false;
+  for(const w of list){
+    if(w.time&&Date.now()>=w.time&&Date.now()<=w.time+30*60*1000&&!w.notified){
+      w.notified=true;changed=true;
+      notifyUser('Challenge accepted — battle don open!',
+        subjectsLabel(w.subjects)+' battle time don reach. Tap to start now.',w.url);
+    }
+  }
+  if(changed)storeWaiting(list);
+  renderWaiting();
+}
+const waitingChannels={};
+function watchWaiting(){
+  if(typeof sb==='undefined')return;
+  for(const w of loadWaiting().filter(x=>x.isHost&&!x.acceptedBy).slice(0,5)){
+    if(waitingChannels[w.room])continue;
+    try{
+      const ch=sb.channel('jba-challenge-'+w.room,{config:{presence:{key:myId},broadcast:{self:false}}});
+      waitingChannels[w.room]=ch;
+      ch.on('broadcast',{event:'accepted'},({payload})=>{
+        const list=loadWaiting();const entry=list.find(x=>x.room===w.room);
+        if(entry&&!entry.acceptedBy){
+          entry.acceptedBy=cleanName(payload.name||'Your friend');storeWaiting(list);renderWaiting();
+          notifyUser('Challenge accepted!',
+            entry.acceptedBy+' don accept your '+subjectsLabel(entry.subjects)+' challenge.'+
+            (entry.time&&entry.time>Date.now()?' Battle time: '+fmtWAT(entry.time):' You fit start now.'),entry.url);
+        }
+      });
+      ch.subscribe();
+    }catch{}
+  }
+}
+function broadcastAccepted(c){
+  if(!c||c.isHost||typeof sb==='undefined')return;
+  try{
+    const ch=sb.channel('jba-challenge-'+c.room,{config:{presence:{key:myId},broadcast:{self:false}}});
+    ch.subscribe(()=>{setTimeout(()=>ch.send({type:'broadcast',event:'accepted',
+      payload:{name:playerName(true)}}),600)});
+  }catch{}
+}
+$('#waiting-list').addEventListener('click',async e=>{
+  const open=e.target.closest('[data-wait-open]');
+  const share=e.target.closest('[data-wait-share]');
+  const remove=e.target.closest('[data-wait-remove]');
+  const list=loadWaiting();
+  if(open){const w=list.find(x=>x.room===open.dataset.waitOpen);if(w)location.href=w.url}
+  if(share){const w=list.find(x=>x.room===share.dataset.waitShare);if(!w)return;
+    const text='I challenge you to a '+subjectsLabel(w.subjects)+' battle on JAMB Battle Arena — join here: '+w.url;
+    if(navigator.share){try{await navigator.share({title:'JAMB Battle Arena',text,url:w.url})}catch{}}
+    else window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');}
+  if(remove){storeWaiting(list.filter(x=>x.room!==remove.dataset.waitRemove));renderWaiting();toast('Challenge removed')}
+});
+$('#btn-notify').addEventListener('click',async()=>{
+  if(!('Notification' in window)){toast('This browser no support notifications');return}
+  const perm=await Notification.requestPermission();
+  updateNotifyBtn();
+  toast(perm==='granted'?'Notifications on — we go alert you at battle time':
+    'Notifications blocked — allow am for browser settings');
+  if(perm==='granted')checkWaitingTimes();
+});
+renderWaiting();watchWaiting();checkWaitingTimes();
+setInterval(checkWaitingTimes,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkWaitingTimes();watchWaiting()}});
 
 /* ---------- boot: invite link? ---------- */
 (function boot(){

@@ -317,3 +317,17 @@ img.brand-mark{width:48px;height:48px;border-radius:14px}
 .dept-label span{font-weight:800;font-size:.92rem}
 .dept-label small{color:var(--muted);font-size:.74rem;text-align:right}
 .dept-seg .seg{font-size:.86rem}
+.waiting{margin-top:6px;background:rgba(255,255,255,.82);border:1px solid var(--line);border-radius:20px;padding:16px}
+.waiting-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.waiting-head h2{font-size:1.05rem;margin:0}
+.waiting-head small{color:var(--muted);font-size:.78rem}
+.waiting-empty{color:var(--muted);font-size:.86rem;line-height:1.45;margin:10px 0 2px}
+.wait-card{border:1px solid var(--line);border-radius:16px;padding:12px;margin-top:10px;background:#fff}
+.wait-card strong{display:block;font-size:.95rem}
+.wait-card small{color:var(--muted);display:block;margin-top:2px;line-height:1.4}
+.wait-status{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:999px;font-size:.74rem;font-weight:800;background:#fef3c7;color:#92400e}
+.wait-status.live{background:#dcfce7;color:#166534}
+.wait-status.accepted{background:#dbeafe;color:#1e40af}
+.wait-status.expired{background:#f1f5f9;color:#64748b}
+.wait-actions{display:flex;gap:8px;margin-top:10px}
+.wait-actions .btn{flex:1}

@@ -313,3 +313,7 @@ img.brand-mark{width:48px;height:48px;border-radius:14px}
 .install-btn{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:12px;padding:11px 13px;background:var(--grad);color:#fff;font-weight:800;font-size:.84rem;box-shadow:0 8px 18px -8px rgba(13,148,136,.7)}
 .install-btn:active{transform:scale(.97)}
 @media (max-width:380px){.install-btn{padding:10px 10px;font-size:.8rem}.brand strong{font-size:.92rem}}
+.dept-label{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px}
+.dept-label span{font-weight:800;font-size:.92rem}
+.dept-label small{color:var(--muted);font-size:.74rem;text-align:right}
+.dept-seg .seg{font-size:.86rem}

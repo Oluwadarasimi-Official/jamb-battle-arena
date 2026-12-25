@@ -4,8 +4,27 @@ const SUBJECTS={
   english:{name:'English',full:'Use of English',color:'#3367c1',bg:'#e3ecfb',icon:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" fill="none" stroke="COLOR" stroke-width="2"/><path d="M4 19a2 2 0 0 1 2-2h13" fill="none" stroke="COLOR" stroke-width="2"/>'},
   biology:{name:'Biology',full:'Biology',color:'#15803d',bg:'#dcfce7',icon:'<path d="M12 21c-4 0-7-3-7-8V5h8c4 0 6 2 6 6 0 6-3 10-7 10Z" fill="none" stroke="COLOR" stroke-width="2"/><path d="M5 21c1-6 4-10 9-13" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round"/>'},
   chemistry:{name:'Chemistry',full:'Chemistry',color:'#0d9488',bg:'#ccfbf1',icon:'<path d="M10 3h4M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 15h9" stroke="COLOR" stroke-width="2" stroke-linecap="round"/>'},
-  physics:{name:'Physics',full:'Physics',color:'#7c3aed',bg:'#ede9fe',icon:'<circle cx="12" cy="12" r="2.2" fill="COLOR"/><ellipse cx="12" cy="12" rx="10" ry="4.2" fill="none" stroke="COLOR" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)" fill="none" stroke="COLOR" stroke-width="1.8"/>'}
+  physics:{name:'Physics',full:'Physics',color:'#7c3aed',bg:'#ede9fe',icon:'<circle cx="12" cy="12" r="2.2" fill="COLOR"/><ellipse cx="12" cy="12" rx="10" ry="4.2" fill="none" stroke="COLOR" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)" fill="none" stroke="COLOR" stroke-width="1.8"/>'},
+  mathematics:{name:'Mathematics',full:'Mathematics',color:'#b45309',bg:'#fef3c7',icon:'<path d="M4 20L20 4M4 4h6M4 4v6M20 20h-6M20 20v-6" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  'agricultural-science':{name:'Agric Science',full:'Agricultural Science',color:'#65a30d',bg:'#ecfccb',icon:'<path d="M12 21v-8M12 13c0-4 3-7 8-7 0 5-3 8-8 7ZM12 13c0-4-3-7-8-7 0 5 3 8 8 7Z" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  geography:{name:'Geography',full:'Geography',color:'#0284c7',bg:'#e0f2fe',icon:'<circle cx="12" cy="12" r="9" fill="none" stroke="COLOR" stroke-width="2"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18" fill="none" stroke="COLOR" stroke-width="1.8"/>'},
+  'computer-studies':{name:'Computer',full:'Computer Studies',color:'#0891b2',bg:'#cffafe',icon:'<path d="M4 5h16v11H4zM2 20h20M12 16v4" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  literature:{name:'Literature',full:'Literature in English',color:'#be185d',bg:'#fce7f3',icon:'<path d="M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2Zm0 0v14" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  government:{name:'Government',full:'Government',color:'#1e40af',bg:'#dbeafe',icon:'<path d="M3 21h18M5 21v-9M10 21v-9M15 21v-9M20 21v-9M2 12l10-8 10 8H2Z" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  crs:{name:'CRS',full:'Christian Religious Studies',color:'#9333ea',bg:'#f3e8ff',icon:'<path d="M12 3v18M7 8h10" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  irs:{name:'IRS',full:'Islamic Religious Studies',color:'#059669',bg:'#d1fae5',icon:'<path d="M20 14A8 8 0 1 1 10 4a6.5 6.5 0 0 0 10 10Z" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  yoruba:{name:'Yoruba',full:'Yoruba',color:'#c2410c',bg:'#ffedd5',icon:'<path d="M5 21c4-8 10-14 14-16-1 5-5 12-11 16M5 21c-1-4 1-8 4-10" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  economics:{name:'Economics',full:'Economics',color:'#0f766e',bg:'#ccfbf1',icon:'<path d="M4 20V10M10 20V4M16 20v-8M22 20H2" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  commerce:{name:'Commerce',full:'Commerce',color:'#0369a1',bg:'#e0f2fe',icon:'<path d="M4 7h16l-1.5 12h-13L4 7ZM8 7a4 4 0 0 1 8 0" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  accounting:{name:'Accounting',full:'Accounting',color:'#4d7c0f',bg:'#ecfccb',icon:'<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'}
+
 };
+const DEPARTMENTS={
+ science:['english','biology','chemistry','physics','mathematics','agricultural-science','geography','computer-studies'],
+ arts:['english','literature','government','crs','irs','yoruba'],
+ commercial:['english','mathematics','economics','commerce','accounting','geography','government','crs']
+};
+const DEPT_DEFAULT={science:['english','biology','chemistry','physics'],arts:['english','literature','government','crs'],commercial:['english','mathematics','economics','commerce']};
 const BANTER={
   start:['Ready when you are. No pressure… small pressure.','I have done this before sha.','May the fastest brain win.'],
   youRight:['Okay okay, that one enter.','Sharp. I see you.','Hmm. Lucky guess? We shall see.','You dey hot o.'],
@@ -26,21 +45,28 @@ const fmtLocal=ts=>new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numer
 const subjectsLabel=subs=>subs.map(s=>SUBJECTS[s].name).join(' + ');
 
 /* ---------- state ---------- */
-let selectedSubjects=new Set(['chemistry']), qCount=10, mode='bot', whenChoice='now';
+let department=localStorage.getItem('jba_dept')||'science';
+if(!DEPARTMENTS[department])department='science';
+let selectedSubjects=new Set((localStorage.getItem('jba_subjects')||'').split(',').filter(id=>DEPARTMENTS[department].includes(id)));
+if(!selectedSubjects.size)selectedSubjects=new Set(DEPT_DEFAULT[department]);
+let qCount=10, mode='bot', whenChoice='now';
 let battle=null, challenge=null, match=null;
 const params=new URLSearchParams(location.search);
 const myId='p'+Math.random().toString(36).slice(2,10);
 
 /* ---------- subjects UI (multi-select) ---------- */
 function renderSubjects(){
-  $('#subjects').innerHTML=Object.entries(SUBJECTS).map(([id,s])=>`
+  $('#subjects').innerHTML=DEPARTMENTS[department].map(id=>[id,SUBJECTS[id]]).map(([id,s])=>`
     <button class="subject ${selectedSubjects.has(id)?'selected':''}" data-subject="${id}" aria-pressed="${selectedSubjects.has(id)}">
       <span class="check">${selectedSubjects.has(id)?'✓':''}</span>
       <span class="s-icon" style="background:${s.bg}"><svg viewBox="0 0 24 24" width="19" height="19">${s.icon.replaceAll('COLOR',s.color)}</svg></span>
       <span class="s-text"><strong>${s.name}</strong><small>210 questions</small></span>
     </button>`).join('');
   const n=selectedSubjects.size;
-  $('#subject-count').textContent=`${n} subject${n>1?'s':''} selected`;
+  $('#subject-count').textContent=`${n} of 4 subject${n>1?'s':''} selected`;
+  $$('#dept-seg .seg').forEach(x=>x.classList.toggle('active',x.dataset.dept===department));
+  localStorage.setItem('jba_dept',department);
+  localStorage.setItem('jba_subjects',[...selectedSubjects].join(','));
 }
 renderSubjects();
 $('#subjects').addEventListener('click',e=>{
@@ -49,11 +75,21 @@ $('#subjects').addEventListener('click',e=>{
   if(selectedSubjects.has(id)){
     if(selectedSubjects.size===1){toast('Pick at least 1 subject');return}
     selectedSubjects.delete(id);
-  }else selectedSubjects.add(id);
+  }else{
+    if(selectedSubjects.size>=4){toast('Maximum 4 subjects — remove one first');return}
+    selectedSubjects.add(id);
+  }
   renderSubjects();
 });
-$('#preset-single').addEventListener('click',()=>{selectedSubjects=new Set(['chemistry']);renderSubjects()});
-$('#preset-utme').addEventListener('click',()=>{selectedSubjects=new Set(Object.keys(SUBJECTS));renderSubjects()});
+$('#preset-single').addEventListener('click',()=>{selectedSubjects=new Set([DEPARTMENTS[department][1]]);renderSubjects()});
+$('#preset-utme').addEventListener('click',()=>{selectedSubjects=new Set(DEPT_DEFAULT[department]);renderSubjects()});
+$('#dept-seg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-dept]');if(!b||b.dataset.dept===department)return;
+  department=b.dataset.dept;
+  selectedSubjects=new Set(DEPT_DEFAULT[department]);
+  renderSubjects();
+  toast(department==='arts'?'Arts subjects loaded':department==='commercial'?'Commercial subjects loaded':'Science subjects loaded');
+});
 $('#count-seg').addEventListener('click',e=>{
   const b=e.target.closest('[data-count]');if(!b)return;
   qCount=Number(b.dataset.count);

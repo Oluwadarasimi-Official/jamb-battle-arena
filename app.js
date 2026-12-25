@@ -787,16 +787,22 @@ if(isIOS&&!standalone&&!installSnoozed){
   $('#btn-install').textContent='How?';
   $('#install-banner').hidden=false;
 }
-$('#btn-install').addEventListener('click',async()=>{
+async function doInstall(){
+  if(standalone){toast('Battle Arena is already installed on this phone.');return}
   if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;
-    if(r.outcome==='accepted')$('#install-banner').hidden=true;deferredInstall=null;}
+    if(r.outcome==='accepted'){$('#install-banner').hidden=true;const t=$('#btn-install-top');if(t)t.hidden=true}deferredInstall=null;}
   else if(isIOS)toast('Tap the Share button below, then “Add to Home Screen”.');
-});
+  else toast('Tap the ⋮ menu in Chrome, then “Add to Home screen” / “Install app”.');
+}
+$('#btn-install').addEventListener('click',doInstall);
+const installTop=$('#btn-install-top');
+if(installTop){if(standalone)installTop.hidden=true;installTop.addEventListener('click',doInstall)}
+if(!standalone&&!installSnoozed)$('#install-banner').hidden=false;
 $('#btn-install-dismiss').addEventListener('click',()=>{
   localStorage.setItem('jba_install_dismissed',String(Date.now()));
   $('#install-banner').hidden=true;
 });
-window.addEventListener('appinstalled',()=>{$('#install-banner').hidden=true;toast('Battle Arena installed')});
+window.addEventListener('appinstalled',()=>{$('#install-banner').hidden=true;const t=$('#btn-install-top');if(t)t.hidden=true;toast('Battle Arena installed')});
 
 /* ---------- boot: invite link? ---------- */
 (function boot(){

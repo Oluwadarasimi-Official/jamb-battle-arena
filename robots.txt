@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jambattlearena.vercel.app/sitemap.xml

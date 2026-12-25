@@ -1,0 +1,826 @@
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const SUBJECTS={
+  english:{name:'English',full:'Use of English',color:'#3367c1',bg:'#e3ecfb',icon:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5Z" fill="none" stroke="COLOR" stroke-width="2"/><path d="M4 19a2 2 0 0 1 2-2h13" fill="none" stroke="COLOR" stroke-width="2"/>'},
+  biology:{name:'Biology',full:'Biology',color:'#15803d',bg:'#dcfce7',icon:'<path d="M12 21c-4 0-7-3-7-8V5h8c4 0 6 2 6 6 0 6-3 10-7 10Z" fill="none" stroke="COLOR" stroke-width="2"/><path d="M5 21c1-6 4-10 9-13" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round"/>'},
+  chemistry:{name:'Chemistry',full:'Chemistry',color:'#0d9488',bg:'#ccfbf1',icon:'<path d="M10 3h4M10 3v6L4.5 19a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 9V3" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 15h9" stroke="COLOR" stroke-width="2" stroke-linecap="round"/>'},
+  physics:{name:'Physics',full:'Physics',color:'#7c3aed',bg:'#ede9fe',icon:'<circle cx="12" cy="12" r="2.2" fill="COLOR"/><ellipse cx="12" cy="12" rx="10" ry="4.2" fill="none" stroke="COLOR" stroke-width="1.8"/><ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(60 12 12)" fill="none" stroke="COLOR" stroke-width="1.8"/>'}
+};
+const BANTER={
+  start:['Ready when you are. No pressure… small pressure.','I have done this before sha.','May the fastest brain win.'],
+  youRight:['Okay okay, that one enter.','Sharp. I see you.','Hmm. Lucky guess? We shall see.','You dey hot o.'],
+  youWrong:['Ouch. That one pain small.','No wahala, next one na your own.','I go pretend say I no see that.','Shake am off, champion.'],
+  botRight:['Maverick no dey miss that kind.','That one na my territory.','Easy points for the bot.'],
+  timeout:['Time don go! Speed na part of the game.','Clock no dey wait anybody.']
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cleanName=s=>String(s||'').replace(/[<>"'`\\]/g,'').trim().slice(0,20)||'Champion';
+function hashSeed(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,r){const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,2800)}
+function show(id){$$('.screen').forEach(s=>s.classList.toggle('active',s.id===id));window.scrollTo(0,0)}
+const fmtWAT=ts=>new Intl.DateTimeFormat('en-NG',{timeZone:'Africa/Lagos',weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(ts))+' WAT';
+const fmtLocal=ts=>new Intl.DateTimeFormat(undefined,{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true}).format(new Date(ts));
+const subjectsLabel=subs=>subs.map(s=>SUBJECTS[s].name).join(' + ');
+
+/* ---------- state ---------- */
+let selectedSubjects=new Set(['chemistry']), qCount=10, mode='bot', whenChoice='now';
+let battle=null, challenge=null, match=null;
+const params=new URLSearchParams(location.search);
+const myId='p'+Math.random().toString(36).slice(2,10);
+
+/* ---------- subjects UI (multi-select) ---------- */
+function renderSubjects(){
+  $('#subjects').innerHTML=Object.entries(SUBJECTS).map(([id,s])=>`
+    <button class="subject ${selectedSubjects.has(id)?'selected':''}" data-subject="${id}" aria-pressed="${selectedSubjects.has(id)}">
+      <span class="check">${selectedSubjects.has(id)?'✓':''}</span>
+      <span class="s-icon" style="background:${s.bg}"><svg viewBox="0 0 24 24" width="19" height="19">${s.icon.replaceAll('COLOR',s.color)}</svg></span>
+      <strong>${s.name}</strong><small>210 questions</small>
+    </button>`).join('');
+  const n=selectedSubjects.size;
+  $('#subject-count').textContent=`${n} subject${n>1?'s':''} selected`;
+}
+renderSubjects();
+$('#subjects').addEventListener('click',e=>{
+  const b=e.target.closest('[data-subject]');if(!b)return;
+  const id=b.dataset.subject;
+  if(selectedSubjects.has(id)){
+    if(selectedSubjects.size===1){toast('Pick at least 1 subject');return}
+    selectedSubjects.delete(id);
+  }else selectedSubjects.add(id);
+  renderSubjects();
+});
+$('#preset-single').addEventListener('click',()=>{selectedSubjects=new Set(['chemistry']);renderSubjects()});
+$('#preset-utme').addEventListener('click',()=>{selectedSubjects=new Set(Object.keys(SUBJECTS));renderSubjects()});
+$('#count-seg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-count]');if(!b)return;
+  qCount=Number(b.dataset.count);
+  $$('#count-seg .seg').forEach(x=>x.classList.toggle('active',x===b));
+});
+
+/* ---------- mode + schedule ---------- */
+$('#mode-seg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-mode]');if(!b)return;
+  mode=b.dataset.mode;
+  $$('#mode-seg .seg').forEach(x=>x.classList.toggle('active',x===b));
+  $('#schedule').hidden=mode!=='challenge';
+  updateStartBtn();updateWhenSummary();
+});
+function lagosAt(dayOffset,hour){
+  const lagos=new Date(Date.now()+60*60*1000);
+  return Date.UTC(lagos.getUTCFullYear(),lagos.getUTCMonth(),lagos.getUTCDate()+dayOffset,hour-1,0,0);
+}
+function chosenTime(){
+  const now=Date.now();
+  if(whenChoice==='now')return now;
+  if(whenChoice==='hour')return now+60*60*1000;
+  if(whenChoice==='today7'){const t=lagosAt(0,19);return t>now?t:lagosAt(1,19)}
+  if(whenChoice==='tom7')return lagosAt(1,19);
+  if(whenChoice==='custom'){const v=$('#when-custom').value;return v?new Date(v).getTime():NaN}
+  return now;
+}
+function updateWhenSummary(){
+  if(mode!=='challenge')return;
+  const t=chosenTime();
+  $('#when-summary').textContent=!t||isNaN(t)?'Pick a date and time above.':
+    whenChoice==='now'?'Your friend can start as soon as they open the link.':
+    `Battle time: ${fmtWAT(t)} — link unlocks then, 30-minute grace to join.`;
+}
+$('#when-chips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-when]');if(!b)return;
+  whenChoice=b.dataset.when;
+  $$('.when-chip').forEach(x=>x.classList.toggle('active',x===b));
+  $('#when-custom').hidden=whenChoice!=='custom';
+  if(whenChoice==='custom'&&!$('#when-custom').value){
+    const d=new Date(Date.now()+60*60*1000);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());
+    $('#when-custom').value=d.toISOString().slice(0,16);
+  }
+  updateWhenSummary();
+});
+$('#when-custom').addEventListener('change',updateWhenSummary);
+function updateStartBtn(){
+  $('#btn-start').firstChild.textContent=
+    mode==='challenge'?'Create challenge link ':mode==='match'?'Find match ':'Start battle ';
+}
+
+/* ---------- name ---------- */
+const savedName=localStorage.getItem('jba_name')||'';
+$('#player-name').value=savedName;$('#lobby-name').value=savedName;
+function playerName(fromLobby){
+  const v=cleanName((fromLobby?$('#lobby-name'):$('#player-name')).value);
+  localStorage.setItem('jba_name',v);return v;
+}
+
+/* ---------- question bank / set building ---------- */
+const loaded={};
+function loadSubject(id){
+  if(window.JBA_Q&&window.JBA_Q[id])return Promise.resolve(window.JBA_Q[id]);
+  if(loaded[id])return loaded[id];
+  loaded[id]=new Promise((res,rej)=>{
+    const s=document.createElement('script');s.src=`data/${id}.js`;
+    s.onload=()=>res(window.JBA_Q[id]);s.onerror=()=>rej(new Error('load'));
+    document.head.appendChild(s);
+  });
+  return loaded[id];
+}
+// Distribute count across subjects as evenly as possible, interleaved order.
+// Returns [{subject,id}] — deterministic when seedStr given.
+async function buildSet(subjects,count,seedStr){
+  const r=seedStr?rng(hashSeed(seedStr)):Math.random;
+  const base=Math.floor(count/subjects.length), extra=count%subjects.length;
+  let items=[];
+  for(let i=0;i<subjects.length;i++){
+    const sub=subjects[i], take=base+(i<extra?1:0);
+    const bank=await loadSubject(sub);
+    const ids=shuffle([...bank.keys()],seedStr?rng(hashSeed(seedStr+':'+sub)):Math.random).slice(0,take);
+    items.push(...ids.map(id=>({subject:sub,id})));
+  }
+  return shuffle(items,r);
+}
+async function materialize(items,seedBase){
+  const banks={};
+  for(const sub of [...new Set(items.map(i=>i.subject))])banks[sub]=await loadSubject(sub);
+  return items.map(({subject,id})=>{
+    const q=banks[subject][id];
+    const r=rng(hashSeed((seedBase||'solo')+':'+subject+':'+id));
+    const order=shuffle([0,1,2,3],r);
+    return{subject,id,topic:q.t,text:q.q,options:order.map(i=>q.o[i]),answer:order.indexOf(q.a),explanation:q.e};
+  });
+}
+
+/* ---------- AI (server-side, graceful fallback) ---------- */
+async function aiAsk(kind,payload,timeoutMs=6000){
+  try{
+    const ctl=new AbortController();const h=setTimeout(()=>ctl.abort(),timeoutMs);
+    const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({kind,...payload}),signal:ctl.signal});
+    clearTimeout(h);
+    if(!r.ok)return null;
+    const d=await r.json();
+    return d&&d.text?String(d.text).slice(0,600):null;
+  }catch{return null}
+}
+
+/* ---------- battle engine ---------- */
+// opp: null = Maverick Bot; {name,score} = known score; {name,live:true} = random match
+async function startBattle({subjects,items,name,opp,seedBase}){
+  const questions=await materialize(items,seedBase);
+  battle={subjects,items,name,opp:opp||null,questions,i:0,score:0,oppScore:opp&&opp.score?opp.score:0,
+    oppAnswered:0,oppFinished:false,oppGone:false,correct:0,streak:0,bestStreak:0,fastest:null,
+    missed:[],perSubject:{},timer:null,deadline:0,answered:false,botPlan:null,botTimer:null,finished:false};
+  subjects.forEach(s=>battle.perSubject[s]={correct:0,total:0});
+  questions.forEach(q=>battle.perSubject[q.subject].total++);
+  $('#duel-you-name').textContent=name;
+  $('#duel-you-avatar').textContent=name.charAt(0).toUpperCase();
+  document.querySelector('.duel-side.right strong').textContent=opp?opp.name:'Maverick Bot';
+  show('screen-battle');
+  setBanter(opp&&opp.live?`${opp.name} don enter arena. No mercy!`:pick(BANTER.start),!!opp);
+  nextQuestion();
+}
+function setBanter(t,human){
+  $('#banter').textContent=(human?'Arena: ':'Maverick: ')+t;
+}
+function updateDuel(){
+  const b=battle;
+  $('#duel-you-score').textContent=b.score+' pts';
+  $('#duel-bot-score').textContent=b.oppScore+' pts';
+  const total=b.score+b.oppScore;
+  const you=total?Math.round(b.score/total*100):50;
+  $('#duel-bar-you').style.width=you+'%';$('#duel-bar-bot').style.width=(100-you)+'%';
+}
+function nextQuestion(){
+  const b=battle;
+  if(b.i>=b.questions.length)return finishBattle();
+  b.answered=false;
+  const q=b.questions[b.i];
+  $('#duel-q').textContent=`Q${b.i+1}/${b.questions.length}`;
+  $('#q-subject').textContent=SUBJECTS[q.subject].name;
+  $('#q-topic').textContent=q.topic;
+  $('#q-text').textContent=q.text;
+  $('#feedback').hidden=true;
+  updateStreak();updateDuel();
+  $('#options').innerHTML=q.options.map((o,i)=>`
+    <button class="option" data-i="${i}"><span class="letter">${'ABCD'[i]}</span><span>${esc(o)}</span></button>`).join('');
+  if(!b.opp){ // bot opponent
+    b.botPlan={delay:4000+Math.random()*14000,correct:Math.random()<0.65,done:false};
+    clearTimeout(b.botTimer);
+    b.botTimer=setTimeout(()=>{if(battle===b&&!b.botPlan.done&&!b.answered)resolveBot()},b.botPlan.delay);
+  }
+  b.deadline=Date.now()+30000;
+  clearInterval(b.timer);tickTimer();
+  b.timer=setInterval(tickTimer,100);
+}
+function tickTimer(){
+  const left=Math.max(0,battle.deadline-Date.now());
+  $('#timer-fill').style.width=(left/300)+'%';
+  $('#timer-fill').classList.toggle('low',left<6000);
+  $('#timer-num').textContent=Math.ceil(left/1000);
+  if(left<=0&&!battle.answered)answer(-1);
+}
+function updateStreak(){
+  const el=$('#streak');
+  el.hidden=battle.streak<2;
+  el.textContent=battle.streak>=2?`Streak ×${battle.streak}`:'';
+}
+function resolveBot(){
+  const b=battle;if(!b||!b.botPlan||b.botPlan.done)return;
+  b.botPlan.done=true;clearTimeout(b.botTimer);
+  if(b.botPlan.correct){
+    b.oppScore+=100+Math.round(Math.max(0,30-b.botPlan.delay/1000)*5);
+    if(!b.answered)setBanter(pick(BANTER.botRight));
+  }
+  updateDuel();
+}
+$('#options').addEventListener('click',e=>{
+  const btn=e.target.closest('.option');if(!btn||!battle||battle.answered)return;
+  answer(Number(btn.dataset.i));
+});
+function answer(choice){
+  const b=battle;if(!b||b.answered)return;
+  b.answered=true;clearInterval(b.timer);
+  const q=b.questions[b.i];
+  const timeUsed=(30000-Math.max(0,b.deadline-Date.now()))/1000;
+  const right=choice===q.answer;
+  $$('#options .option').forEach((el,i)=>{
+    el.disabled=true;
+    if(i===q.answer)el.classList.add('correct');
+    else if(i===choice)el.classList.add('wrong');
+  });
+  let gained=0;
+  if(right){
+    b.correct++;b.perSubject[q.subject].correct++;
+    b.streak++;b.bestStreak=Math.max(b.bestStreak,b.streak);
+    gained=100+Math.round(Math.max(0,30-timeUsed)*5)+Math.min(50,(b.streak-1)*10);
+    b.score+=gained;
+    if(b.fastest===null||timeUsed<b.fastest)b.fastest=timeUsed;
+    if(!b.opp)setBanter(pick(BANTER.youRight));
+  }else{
+    b.streak=0;b.missed.push(q);
+    if(!b.opp)setBanter(choice===-1?pick(BANTER.timeout):pick(BANTER.youWrong));
+  }
+  if(!b.opp)resolveBot();
+  updateDuel();updateStreak();
+  if(match&&b.opp&&b.opp.live)matchSend('progress',{score:b.score,correct:b.correct,answered:b.i+1});
+  const fb=$('#feedback');fb.hidden=false;
+  $('#feedback-text').innerHTML=(right?`<strong>Correct +${gained} pts.</strong> `:
+    choice===-1?`<strong>Time up.</strong> Answer: <strong>${esc(q.options[q.answer])}</strong>. `:
+    `<strong>Not quite.</strong> Answer: <strong>${esc(q.options[q.answer])}</strong>. `)+esc(q.explanation||'');
+  $('#btn-explain').hidden=right;
+  $('#btn-next').textContent=b.i===b.questions.length-1?'See result':'Next';
+  clearTimeout(b._auto);
+  b._auto=setTimeout(()=>{if(battle===b&&b.answered){b.i++;nextQuestion()}},right?2200:4200);
+}
+$('#btn-next').addEventListener('click',()=>{if(!battle)return;clearTimeout(battle._auto);battle.i++;nextQuestion()});
+$('#btn-quit').addEventListener('click',()=>{
+  if(match&&battle&&battle.opp&&battle.opp.live)matchSend('forfeit',{score:battle.score});
+  cleanupBattle();leaveMatch();show('screen-home');
+});
+function cleanupBattle(){
+  if(battle){clearInterval(battle.timer);clearTimeout(battle.botTimer);clearTimeout(battle._auto)}
+}
+$('#btn-explain').addEventListener('click',async e=>{
+  const btn=e.currentTarget;const q=battle.questions[battle.i];
+  btn.disabled=true;btn.textContent='Maverick dey think…';
+  const text=await aiAsk('explain',{subject:SUBJECTS[q.subject].name,question:q.text,
+    correct:q.options[q.answer],explanation:q.explanation});
+  $('#feedback-text').innerHTML=`<strong>Answer: ${esc(q.options[q.answer])}.</strong> `+esc(text||q.explanation||'');
+  btn.textContent=text?'AI explanation':'Built-in explanation';btn.disabled=false;
+  clearTimeout(battle._auto);
+});
+
+/* ---------- finish / result ---------- */
+function challengeURL({subjects,items,name,score,correct,time,room}){
+  const p=new URLSearchParams({c:'1',s:subjects.join(','),
+    q:items.map(i=>i.subject+':'+i.id).join(','),k:String(items.length),n:name});
+  if(room)p.set('room',room);
+  if(time)p.set('t',String(time));
+  if(score!==undefined&&score!==null){p.set('score',String(score));p.set('correct',String(correct))}
+  return `${location.origin}${location.pathname}?${p}`;
+}
+function finishBattle(){
+  const b=battle;if(b.finished)return;b.finished=true;
+  cleanupBattle();
+  if(match&&b.opp&&b.opp.live){
+    matchSend('finished',{score:b.score,correct:b.correct});
+    if(!b.oppFinished&&!b.oppGone){
+      // wait briefly for opponent to finish, then show result with live score
+      setBanter('You don finish! Waiting for '+b.opp.name+'…',true);
+      show('screen-battle');
+      $('#q-text').textContent='Battle complete — waiting for '+b.opp.name+' to finish…';
+      $('#options').innerHTML='';$('#feedback').hidden=true;
+      b._wait=setTimeout(()=>renderResult(),45000);
+      return;
+    }
+  }
+  renderResult();
+}
+function renderResult(){
+  const b=battle;if(!b)return;clearTimeout(b._wait);
+  try{
+    const board=JSON.parse(localStorage.getItem('jba_board')||'[]');
+    board.push({name:b.name,subject:subjectsLabel(b.subjects),score:b.score,correct:b.correct,
+      total:b.questions.length,date:Date.now()});
+    board.sort((x,y)=>y.score-x.score);
+    localStorage.setItem('jba_board',JSON.stringify(board.slice(0,30)));
+  }catch{}
+  const opp=b.opp,total=b.questions.length;
+  let verdict;
+  if(opp){
+    verdict=b.oppGone&&b.score>=b.oppScore?'You win — opponent left':
+      b.score>b.oppScore?'You win':b.score<b.oppScore?`${opp.name} wins`:'Draw';
+    $('#versus').textContent=`${b.name} ${b.score} pts vs ${opp.name} ${b.oppScore} pts · ${subjectsLabel(b.subjects)}`;
+  }else{
+    verdict=b.score>b.oppScore?'You beat Maverick':b.score<b.oppScore?'Maverick wins':'Draw with Maverick';
+    $('#versus').textContent=`${b.name} ${b.score} pts vs Maverick Bot ${b.oppScore} pts · ${subjectsLabel(b.subjects)}`;
+  }
+  $('#verdict').textContent=verdict;
+  $('#final-score').textContent=b.score;
+  $('#st-correct').textContent=`${b.correct}/${total}`;
+  $('#st-acc').textContent=Math.round(b.correct/total*100)+'%';
+  $('#st-fast').textContent=b.fastest===null?'—':b.fastest.toFixed(1)+'s';
+  $('#st-streak').textContent=b.bestStreak;
+  $('#breakdown').innerHTML=b.subjects.map(s=>{
+    const p=b.perSubject[s];const pct=p.total?Math.round(p.correct/p.total*100):0;
+    return `<div class="bd-row"><strong>${SUBJECTS[s].name}</strong>
+      <span class="bd-bar"><i style="width:${pct}%"></i></span>
+      <span class="bd-score">${p.correct}/${p.total}</span></div>`;
+  }).join('');
+  const weak=[...new Set(b.missed.map(q=>SUBJECTS[q.subject].name+': '+q.topic))];
+  $('#weak-chips').innerHTML=weak.length?weak.map(t=>`<span>${esc(t)}</span>`).join('')
+    :'<span class="ok">Clean sheet — no weak topic this battle</span>';
+  $('#coach').textContent=weak.length
+    ?`Coach: ${weak[0]} chop you pass. Small focused practice there go raise your score quick.`
+    :'Coach: Perfect accuracy. Challenge a friend and defend the crown.';
+  const isInvite=!!challenge, isMatch=!!(match&&opp&&opp.live);
+  const backURL=challengeURL({subjects:b.subjects,items:b.items,name:b.name,score:b.score,correct:b.correct,
+    time:challenge?challenge.time:null,room:challenge?challenge.room:null});
+  const freshURL=challengeURL({subjects:b.subjects,items:b.items,name:b.name});
+  $('#result-note').hidden=false;
+  $('#result-note').textContent=isMatch?'Rematch needs both of you to accept.':
+    isInvite?'Send your result back — your opponent go see the head-to-head when they open am.':
+    'Challenge a friend with these same questions.';
+  $('#btn-whatsapp').textContent=isInvite?'Send result on WhatsApp':'Challenge on WhatsApp';
+  const shareText=isInvite
+    ?`I don finish our JAMB Battle Arena challenge: ${b.score} pts (${b.correct}/${total}) for ${subjectsLabel(b.subjects)}. Open am make you see who win: ${backURL}`
+    :`I score ${b.score} pts (${b.correct}/${total}) for ${subjectsLabel(b.subjects)} on JAMB Battle Arena. Beat me on the same questions: ${freshURL}`;
+  $('#btn-whatsapp').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank');
+  $('#btn-copy').onclick=async()=>{
+    const url=isInvite?backURL:freshURL;
+    try{await navigator.clipboard.writeText(url);toast('Link copied')}
+    catch{prompt('Copy your link:',url)}
+  };
+  const rematchBtn=$('#btn-rematch');
+  rematchBtn.textContent=isMatch?'Request rematch':'Rematch';
+  rematchBtn.disabled=false;
+  rematchBtn.onclick=async()=>{
+    if(isMatch){
+      match.rematchMine=true;matchSend('rematch',{accept:true});
+      rematchBtn.textContent='Waiting for '+opp.name+'…';rematchBtn.disabled=true;
+      checkRematch();
+    }else{
+      const items=await buildSet(b.subjects,total);
+      challenge=null;startBattle({subjects:b.subjects,items,name:b.name,opp:null});
+    }
+  };
+  show('screen-result');
+  if(weak.length)aiAsk('coach',{subject:subjectsLabel(b.subjects),score:b.score,correct:b.correct,
+    weak:weak.slice(0,5)}).then(t=>{if(t&&battle===b)$('#coach').textContent='Coach: '+t});
+}
+$('#btn-home').addEventListener('click',()=>{
+  challenge=null;leaveMatch();history.replaceState(null,'',location.pathname);show('screen-home');
+});
+
+/* ---------- random online matchmaking (Supabase Realtime) ---------- */
+// Minimal Phoenix-protocol client for Supabase Realtime presence+broadcast.
+// Avoids shipping the 216KB supabase-js bundle to phones on weak internet.
+const RT=(()=>{
+  let ws=null,ref=0;const channels=new Map();let heartbeat=null;
+  function endpoint(){
+    const override=params.get('rt');
+    if(override&&/^ws:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(override))return override;
+    return window.JBA_CONFIG.supabaseUrl.replace('https://','wss://')
+      +'/realtime/v1/websocket?apikey='+window.JBA_CONFIG.supabaseAnonKey+'&vsn=1.0.0';
+  }
+  function ensureSocket(){
+    if(ws&&(ws.readyState===0||ws.readyState===1))return ws;
+    ws=new WebSocket(endpoint());
+    ws.onmessage=e=>{
+      let msg;try{msg=JSON.parse(e.data)}catch{return}
+      const ch=channels.get(msg.topic);if(!ch)return;
+      ch._handle(msg);
+    };
+    ws.onclose=()=>{clearInterval(heartbeat);channels.forEach(c=>c._closed())};
+    heartbeat=setInterval(()=>{
+      if(ws.readyState===1)ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++ref)}));
+    },25000);
+    return ws;
+  }
+  function send(topic,event,payload){
+    const s=ensureSocket();const r=String(++ref);
+    const data=JSON.stringify({topic,event,payload,ref:r});
+    if(s.readyState===1)s.send(data);
+    else s.addEventListener('open',()=>s.send(data),{once:true});
+    return r;
+  }
+  class Channel{
+    constructor(name,presenceKey){
+      this.topic='realtime:'+name;this.presenceKey=presenceKey;
+      this.presence={};this.handlers={presence:[],broadcast:[]};
+      this.joinRef=null;this.subCb=null;this.joined=false;
+      channels.set(this.topic,this);
+    }
+    on(type,filter,cb){this.handlers[type].push({event:filter.event,cb});return this}
+    presenceState(){return this.presence}
+    subscribe(cb){
+      this.subCb=cb;
+      this.joinRef=send(this.topic,'phx_join',{config:{
+        broadcast:{self:false,ack:false},
+        presence:{key:this.presenceKey,enabled:true},
+        postgres_changes:[]},
+        access_token:window.JBA_CONFIG.supabaseAnonKey});
+      const s=ensureSocket();
+      s.addEventListener('error',()=>{if(this.subCb)this.subCb('CHANNEL_ERROR')},{once:true});
+      return this;
+    }
+    track(payload){send(this.topic,'presence',{type:'presence',event:'track',payload})}
+    send(msg){send(this.topic,msg.type,msg)}
+    _closed(){if(this.subCb&&!this.joined)this.subCb('CHANNEL_ERROR')}
+    _handle(msg){
+      if(msg.event==='phx_reply'&&msg.ref===this.joinRef){
+        if(msg.payload&&msg.payload.status==='ok'){this.joined=true;if(this.subCb)this.subCb('SUBSCRIBED')}
+        else if(this.subCb)this.subCb('CHANNEL_ERROR');
+        return;
+      }
+      if(msg.event==='presence_state'){
+        this.presence=msg.payload||{};
+        this.handlers.presence.filter(h=>h.event==='sync').forEach(h=>h.cb());
+        return;
+      }
+      if(msg.event==='presence_diff'){
+        const {joins={},leaves={}}=msg.payload||{};
+        Object.entries(joins).forEach(([k,v])=>{this.presence[k]=v});
+        Object.keys(leaves).forEach(k=>{
+          delete this.presence[k];
+          this.handlers.presence.filter(h=>h.event==='leave').forEach(h=>h.cb({key:k}));
+        });
+        this.handlers.presence.filter(h=>h.event==='sync').forEach(h=>h.cb());
+        return;
+      }
+      if(msg.event==='broadcast'){
+        const p=msg.payload||{};
+        this.handlers.broadcast.filter(h=>h.event===p.event)
+          .forEach(h=>h.cb({payload:p.payload}));
+      }
+    }
+    leave(){
+      send(this.topic,'phx_leave',{});
+      channels.delete(this.topic);
+    }
+  }
+  return{
+    channel:(name,opts)=>new Channel(name,opts&&opts.config&&opts.config.presence&&opts.config.presence.key||myId),
+    removeChannel:ch=>{if(ch)ch.leave()}
+  };
+})();
+let sbClient=RT;
+function loadSupabase(){return Promise.resolve(RT)}
+let lastQueueJoin=0;
+async function findMatch(name){
+  if(Date.now()-lastQueueJoin<3000){toast('Small small — wait 3 seconds');return}
+  lastQueueJoin=Date.now();
+  const subjects=[...selectedSubjects].sort(), count=qCount;
+  const setupKey=subjects.join('-')+'-'+count;
+  match={name,subjects,count,setupKey,queueChannel:null,matchChannel:null,room:null,
+    opp:null,started:false,rematchMine:false,rematchTheirs:false,searchStart:Date.now(),timers:[]};
+  $('#search-avatar').textContent=name.charAt(0).toUpperCase();
+  $('#search-title').textContent='Finding your opponent…';
+  $('#search-meta').textContent=`${subjectsLabel(subjects)} · ${count} questions · real player, same setup`;
+  $('#search-waiting').textContent='Connecting…';
+  $('#search-actions').hidden=true;
+  show('screen-search');
+  const elapsedTimer=setInterval(()=>{
+    const s=Math.floor((Date.now()-match.searchStart)/1000);
+    $('#search-elapsed').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    if(s>=50&&!match.started)$('#search-actions').hidden=false;
+  },500);
+  match.timers.push(elapsedTimer);
+  let sb;
+  try{sb=await loadSupabase()}
+  catch{
+    $('#search-waiting').textContent='Online pairing no connect — check internet.';
+    $('#search-actions').hidden=false;return;
+  }
+  if(!match||match.started)return;
+  const ch=sb.channel('jba-queue-'+setupKey,{config:{presence:{key:myId},broadcast:{self:false}}});
+  match.queueChannel=ch;
+  ch.on('presence',{event:'sync'},()=>{
+    if(!match||match.started)return;
+    const state=ch.presenceState();
+    const waiting=Object.entries(state).map(([id,metas])=>({id,...metas[0]}))
+      .filter(p=>p.setupKey===setupKey)
+      .sort((a,b)=>(a.joinedAt-b.joinedAt)||a.id.localeCompare(b.id));
+    $('#search-waiting').textContent=waiting.length<=1?'You be first for queue — waiting for opponent…'
+      :waiting.length+' players waiting for this setup';
+    if(waiting.length>=2&&waiting.slice(0,2).some(p=>p.id===myId)){
+      const [first,second]=waiting;
+      const partner=first.id===myId?second:first;
+      if(first.id===myId){
+        // I am host: create the match
+        const room='m'+Math.random().toString(36).slice(2,10);
+        const payload={room,hostId:myId,guestId:partner.id,hostName:name,guestName:partner.name,
+          subjects,count,startAt:Date.now()+4500};
+        ch.send({type:'broadcast',event:'match',payload});
+        joinMatchRoom(payload,partner.name);
+      }
+      // guest waits for broadcast (also handles host broadcast racing presence)
+    }
+  });
+  ch.on('broadcast',{event:'match'},({payload})=>{
+    if(!match||match.started)return;
+    if(payload.guestId===myId)joinMatchRoom(payload,payload.hostName);
+  });
+  ch.subscribe(async status=>{
+    if(status==='SUBSCRIBED'&&match&&!match.started){
+      await ch.track({name,setupKey,joinedAt:Date.now()});
+    }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+      $('#search-waiting').textContent='Online pairing no connect — check internet.';
+      $('#search-actions').hidden=false;
+    }
+  });
+}
+async function joinMatchRoom(payload,oppName){
+  if(!match||match.started)return;
+  match.started=true;match.room=payload.room;
+  match.opp={name:cleanName(oppName),live:true};
+  match.subjects=payload.subjects;match.count=payload.count;
+  match.isHost=payload.hostId===myId;
+  match.timers.forEach(clearInterval);
+  $('#search-title').textContent='Opponent found: '+match.opp.name;
+  $('#search-actions').hidden=true;
+  const sb=await loadSupabase();
+  const ch=sb.channel('jba-match-'+payload.room,{config:{presence:{key:myId},broadcast:{self:false}}});
+  match.matchChannel=ch;
+  ch.on('broadcast',{event:'progress'},({payload:p})=>{
+    if(!battle||p.id===myId)return;
+    battle.oppScore=p.score;battle.oppAnswered=p.answered;
+    updateDuel();
+    setBanter(`${match.opp.name} don answer ${p.answered}/${battle.questions.length} — ${p.score} pts`,true);
+  });
+  ch.on('broadcast',{event:'finished'},({payload:p})=>{
+    if(!battle||p.id===myId)return;
+    battle.oppScore=p.score;battle.oppFinished=true;updateDuel();
+    if(battle.finished)renderResult();
+  });
+  ch.on('broadcast',{event:'forfeit'},({payload:p})=>{
+    if(p.id===myId)return;
+    if(battle){battle.oppGone=true;battle.oppScore=p.score??battle.oppScore;
+      setBanter(match.opp.name+' don comot. Finish your battle to claim the win.',true);
+      if(battle.finished)renderResult();}
+  });
+  ch.on('broadcast',{event:'rematch'},({payload:p})=>{
+    if(p.id===myId)return;
+    match.rematchTheirs=true;checkRematch();
+  });
+  ch.on('broadcast',{event:'rematch-start'},({payload:p})=>{
+    if(p.id===myId)return;
+    startRematch(p.seed);
+  });
+  ch.on('presence',{event:'leave'},({key})=>{
+    if(key===myId||!battle||battle.finished)return;
+    battle.oppGone=true;
+    setBanter(match.opp.name+' disconnect. Finish to claim the win.',true);
+  });
+  ch.subscribe(async status=>{
+    if(status==='SUBSCRIBED')await ch.track({name:match.name});
+  });
+  if(match.queueChannel){sb.removeChannel(match.queueChannel);match.queueChannel=null}
+  // synchronized 3-2-1
+  const items=await buildSet(payload.subjects,payload.count,payload.room);
+  const countdown=setInterval(()=>{
+    const left=payload.startAt-Date.now();
+    if(left<=0){
+      clearInterval(countdown);
+      startBattle({subjects:payload.subjects,items,name:match.name,opp:match.opp,seedBase:payload.room});
+    }else{
+      $('#search-waiting').textContent='Battle starts in '+Math.ceil(left/1000)+'…';
+    }
+  },200);
+  match.timers.push(countdown);
+}
+function matchSend(event,payload){
+  if(match&&match.matchChannel)
+    match.matchChannel.send({type:'broadcast',event,payload:{id:myId,...payload}});
+}
+function checkRematch(){
+  if(!match||!match.rematchMine||!match.rematchTheirs)return;
+  if(match.isHost){
+    const seed=match.room+'-r'+Date.now().toString(36);
+    matchSend('rematch-start',{seed});
+    startRematch(seed);
+  }
+}
+async function startRematch(seed){
+  match.rematchMine=false;match.rematchTheirs=false;
+  const items=await buildSet(match.subjects,match.count,seed);
+  startBattle({subjects:match.subjects,items,name:match.name,opp:{name:match.opp.name,live:true},seedBase:seed});
+}
+function leaveMatch(){
+  if(!match)return;
+  match.timers.forEach(clearInterval);
+  if(sbClient){
+    if(match.queueChannel)sbClient.removeChannel(match.queueChannel);
+    if(match.matchChannel)sbClient.removeChannel(match.matchChannel);
+  }
+  match=null;
+}
+$('#btn-search-cancel').addEventListener('click',()=>{leaveMatch();show('screen-home')});
+$('#btn-search-bot').addEventListener('click',async()=>{
+  const name=match?match.name:playerName(false);
+  const subjects=match?match.subjects:[...selectedSubjects],count=match?match.count:qCount;
+  leaveMatch();
+  const items=await buildSet(subjects,count);
+  startBattle({subjects,items,name,opp:null});
+});
+$('#btn-search-keep').addEventListener('click',()=>{
+  $('#search-actions').hidden=true;
+  if(match)match.searchStart=Date.now();
+});
+$('#btn-search-challenge').addEventListener('click',()=>{
+  leaveMatch();show('screen-home');
+  document.querySelector('[data-mode="challenge"]').click();
+});
+
+/* ---------- home start ---------- */
+$('#btn-start').addEventListener('click',async()=>{
+  const name=playerName(false);
+  const subjects=[...selectedSubjects];
+  if(mode==='match'){findMatch(name);return}
+  const btn=$('#btn-start');btn.disabled=true;
+  try{
+    if(mode==='bot'){
+      challenge=null;
+      const items=await buildSet(subjects,qCount);
+      startBattle({subjects,items,name,opp:null});
+    }else{
+      const t=chosenTime();
+      if(!t||isNaN(t)){toast('Pick a valid date and time');return}
+      if(whenChoice!=='now'&&t<Date.now()-60000){toast('That time don pass — pick a future time');return}
+      const room=Math.random().toString(36).slice(2,9);
+      const items=await buildSet(subjects,qCount,room);
+      challenge={room,subjects,items,host:name,time:t,hostScore:null,hostCorrect:null,isHost:true};
+      history.replaceState(null,'',challengeURL({subjects,items,name,time:t,room}));
+      openLobby();
+    }
+  }catch{toast('Questions no load — check connection, try again.')}
+  finally{btn.disabled=false}
+});
+
+/* ---------- lobby / invite ---------- */
+let lobbyTimer=null;
+function inviteURL(){return challengeURL({subjects:challenge.subjects,items:challenge.items,name:challenge.host,
+  score:challenge.hostScore,correct:challenge.hostCorrect,time:challenge.time,room:challenge.room})}
+function openLobby(){
+  const c=challenge;
+  if(!$('#lobby-name').value)$('#lobby-name').value=$('#player-name').value||'';
+  $('#lobby-eyebrow').textContent=c.isHost?'Your challenge is ready':`${c.host} challenged you`;
+  $('#lobby-title').textContent=`${subjectsLabel(c.subjects)} Battle`;
+  $('#lobby-meta').textContent=c.hostScore!==null&&c.hostScore!==undefined
+    ?`${c.host} scored ${c.hostScore} pts (${c.hostCorrect}/${c.items.length}). Same questions — beat am.`
+    :`${c.items.length} questions · 30 seconds each · same questions for both players.`;
+  const localTz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+  $('#lobby-when').innerHTML=c.time
+    ?`Battle time: <strong>${esc(fmtWAT(c.time))}</strong>`+(localTz!=='Africa/Lagos'?`<br>Your time: ${esc(fmtLocal(c.time))}`:'')
+    :'Play anytime — link is open now.';
+  const start=c.time||Date.now(),end=start+15*60*1000;
+  const gcal=new URLSearchParams({action:'TEMPLATE',text:`JAMB Battle Arena vs ${c.host}`,
+    dates:`${new Date(start).toISOString().replace(/[-:]/g,'').split('.')[0]}Z/${new Date(end).toISOString().replace(/[-:]/g,'').split('.')[0]}Z`,
+    details:`${subjectsLabel(c.subjects)} challenge — join here: ${inviteURL()}`});
+  $('#btn-gcal').href='https://calendar.google.com/calendar/render?'+gcal;
+  show('screen-lobby');
+  clearInterval(lobbyTimer);tickLobby();lobbyTimer=setInterval(tickLobby,500);
+}
+function tickLobby(){
+  const c=challenge;if(!c)return;
+  const now=Date.now(),btn=$('#btn-lobby-start');
+  if(!c.time||c.time<=now){
+    const graceEnd=c.time?c.time+30*60*1000:Infinity;
+    if(now<=graceEnd){
+      $('#cd-num').textContent='LIVE';$('#cd-label').textContent='battle don open';
+      btn.disabled=false;btn.textContent='Start battle';
+    }else{
+      $('#cd-num').textContent='—';$('#cd-label').textContent='challenge time don pass';
+      btn.disabled=false;btn.textContent='Play am as practice';
+      $('#lobby-when').innerHTML=`This challenge time (${esc(fmtWAT(c.time))}) don pass. You fit still play the questions as practice, or create a fresh challenge.`;
+    }
+    return;
+  }
+  const diff=c.time-now;
+  const h=Math.floor(diff/3600000),m=Math.floor(diff%3600000/60000),s=Math.floor(diff%60000/1000);
+  $('#cd-num').textContent=(h>0?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  $('#cd-label').textContent='until battle time';
+  btn.disabled=true;btn.textContent='Waiting for battle time…';
+}
+$('#btn-lobby-start').addEventListener('click',()=>{
+  const c=challenge;if(!c)return;
+  if(c.time&&Date.now()<c.time){toast('Battle never open — wait for the time');return}
+  clearInterval(lobbyTimer);
+  const opp=(c.hostScore!==null&&c.hostScore!==undefined&&!c.isHost)
+    ?{name:c.host,score:c.hostScore}:null;
+  startBattle({subjects:c.subjects,items:c.items,name:playerName(true),opp,seedBase:c.room});
+});
+$('#btn-lobby-copy').addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(inviteURL());toast('Invite link copied')}
+  catch{prompt('Copy your invite link:',inviteURL())}
+});
+$('#btn-lobby-whatsapp').addEventListener('click',()=>{
+  const c=challenge;
+  const when=c.time&&c.time>Date.now()?` We go meet ${fmtWAT(c.time)}.`:'';
+  const text=`${c.isHost?'I challenge you':c.host+' challenge us'} to a ${subjectsLabel(c.subjects)} battle on JAMB Battle Arena — ${c.items.length} questions, 30 seconds each.${when} Join here: ${inviteURL()}`;
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank');
+});
+$('#btn-ics').addEventListener('click',()=>{
+  const c=challenge;const start=c.time||Date.now();
+  const dt=ts=>new Date(ts).toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Official Darax//JAMB Battle Arena//EN','BEGIN:VEVENT',
+    `UID:${c.room||'challenge'}@jambattlearena.vercel.app`,`DTSTAMP:${dt(Date.now())}`,
+    `DTSTART:${dt(start)}`,`DTEND:${dt(start+15*60*1000)}`,
+    `SUMMARY:JAMB Battle Arena vs ${c.host}`,
+    `DESCRIPTION:${subjectsLabel(c.subjects)} challenge: ${inviteURL()}`,
+    'BEGIN:VALARM','TRIGGER:-PT10M','ACTION:DISPLAY','DESCRIPTION:Battle in 10 minutes','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  a.download='jamb-battle-arena.ics';a.click();URL.revokeObjectURL(a.href);
+});
+$('#btn-lobby-home').addEventListener('click',()=>{
+  challenge=null;clearInterval(lobbyTimer);
+  history.replaceState(null,'',location.pathname);show('screen-home');
+});
+
+/* ---------- leaderboard ---------- */
+function renderBoard(){
+  let board=[];try{board=JSON.parse(localStorage.getItem('jba_board')||'[]')}catch{}
+  $('#board-empty').hidden=board.length>0;
+  $('#board-list').innerHTML=board.slice(0,10).map((r,i)=>`
+    <li><span class="rank">${i+1}</span><div class="who"><strong>${esc(r.name)}</strong>
+    <small>${esc(r.subject)} · ${r.correct}/${r.total||10} · ${new Date(r.date).toLocaleDateString()}</small></div>
+    <span class="pts">${r.score}</span></li>`).join('');
+}
+$('#btn-board').addEventListener('click',()=>{renderBoard();$('#overlay-board').hidden=false});
+$('#btn-board-close').addEventListener('click',()=>$('#overlay-board').hidden=true);
+$('#overlay-board').addEventListener('click',e=>{if(e.target.id==='overlay-board')e.currentTarget.hidden=true});
+
+/* ---------- install prompt ---------- */
+let deferredInstall=null;
+const standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const dismissedAt=Number(localStorage.getItem('jba_install_dismissed')||0);
+const installSnoozed=Date.now()-dismissedAt<7*24*3600*1000;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredInstall=e;
+  if(!standalone&&!installSnoozed)$('#install-banner').hidden=false;
+});
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(isIOS&&!standalone&&!installSnoozed){
+  $('#install-text').textContent='Tap Share, then “Add to Home Screen” to install.';
+  $('#btn-install').textContent='How?';
+  $('#install-banner').hidden=false;
+}
+$('#btn-install').addEventListener('click',async()=>{
+  if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;
+    if(r.outcome==='accepted')$('#install-banner').hidden=true;deferredInstall=null;}
+  else if(isIOS)toast('Tap the Share button below, then “Add to Home Screen”.');
+});
+$('#btn-install-dismiss').addEventListener('click',()=>{
+  localStorage.setItem('jba_install_dismissed',String(Date.now()));
+  $('#install-banner').hidden=true;
+});
+window.addEventListener('appinstalled',()=>{$('#install-banner').hidden=true;toast('Battle Arena installed')});
+
+/* ---------- boot: invite link? ---------- */
+(function boot(){
+  if(params.get('c')==='1'){
+    const subjects=(params.get('s')||'').split(',').filter(s=>SUBJECTS[s]);
+    const items=(params.get('q')||'').split(',').map(part=>{
+      const [subject,id]=part.includes(':')?part.split(':'):[subjects[0],part];
+      return{subject,id:Number(id)};
+    }).filter(i=>SUBJECTS[i.subject]&&Number.isInteger(i.id)&&i.id>=0&&i.id<210);
+    if(subjects.length&&items.length>=5){
+      challenge={room:params.get('room')||'invite',subjects,items,
+        host:cleanName(params.get('n')||'A friend'),
+        time:params.get('t')?Number(params.get('t')):null,
+        hostScore:params.get('score')!==null?Number(params.get('score')):null,
+        hostCorrect:params.get('correct')!==null?Number(params.get('correct')):null,
+        isHost:false};
+      selectedSubjects=new Set(subjects);qCount=items.length;renderSubjects();
+      openLobby();
+      return;
+    }
+  }
+  show('screen-home');
+})();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}

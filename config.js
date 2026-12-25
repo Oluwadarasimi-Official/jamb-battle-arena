@@ -1,0 +1,2 @@
+// Public client config. Supabase anon/publishable key only (safe for browsers, RLS-protected project).
+window.JBA_CONFIG={supabaseUrl:'https://uvhdpzfylbwrnbtnuruk.supabase.co',supabaseAnonKey:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InV2aGRwemZ5bGJ3cm5idG51cnVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NzMxNzcsImV4cCI6MjExMDI0OTE3N30.S6nOD0BBLi_kbUg6x7QO6-qkosXdiaQIAeSwjE3pdXY'};

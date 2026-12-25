@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JAMB Battle Arena — 10 Questions. 30 Seconds. Beat Maverick.</title>
+<meta name="description" content="Free JAMB battle game by Official Darax. Pick English, Biology, Chemistry or Physics, answer 10 tough questions in 30 seconds each, beat Maverick Bot and challenge your friends with one link.">
+<link rel="canonical" href="https://jambattlearena.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="JAMB Battle Arena">
+<meta property="og:description" content="10 questions. 30 seconds each. Beat Maverick Bot, then challenge your friend with one link. Free, no signup.">
+<meta property="og:url" content="https://jambattlearena.vercel.app/">
+<meta property="og:image" content="https://jambattlearena.vercel.app/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#f7f9fc">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Battle Arena">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<main class="shell" id="shell">
+
+  <!-- HOME -->
+  <section class="screen active" id="screen-home" aria-label="Home">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z" fill="#fff"/></svg></span>
+      <div><strong>JAMB Battle Arena</strong><small>by Official Darax</small></div></div>
+      <button class="icon-btn" id="btn-board" aria-label="Leaderboard"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg></button>
+    </header>
+
+    <div class="hero">
+      <p class="eyebrow">10 questions · 30 seconds each</p>
+      <h1>Beat <em>Maverick.</em><br>Then challenge your guy.</h1>
+      <p class="sub" id="hero-sub">No signup. Pick a subject, battle the bot, share one link — your friend plays the same 10 questions.</p>
+      <div class="challenge-note" id="challenge-note" hidden></div>
+    </div>
+
+    <label class="field"><span>Your battle name</span>
+      <input id="player-name" type="text" maxlength="20" placeholder="e.g. David" autocomplete="name">
+    </label>
+
+    <div class="subjects" id="subjects" role="radiogroup" aria-label="Subject"></div>
+
+    <div class="setup-row">
+      <span id="subject-count">1 subject selected</span>
+      <div class="preset-btns">
+        <button class="preset" id="preset-single">Single</button>
+        <button class="preset" id="preset-utme">My UTME Combo</button>
+      </div>
+    </div>
+    <div class="segmented" id="count-seg" aria-label="Question count">
+      <button class="seg active" data-count="10">10 questions</button>
+      <button class="seg" data-count="20">20 questions</button>
+    </div>
+    <div class="segmented" id="mode-seg" role="tablist" aria-label="Mode">
+      <button class="seg active" data-mode="bot" role="tab">Vs Bot</button>
+      <button class="seg" data-mode="challenge" role="tab">Challenge</button>
+      <button class="seg" data-mode="match" role="tab">Find Match</button>
+    </div>
+    <div class="schedule" id="schedule" hidden>
+      <p class="schedule-label">When will you meet for the challenge? <span>(Africa/Lagos, WAT)</span></p>
+      <div class="chips-row" id="when-chips">
+        <button class="when-chip active" data-when="now">Play now</button>
+        <button class="when-chip" data-when="hour">In 1 hour</button>
+        <button class="when-chip" data-when="today7">Today 7pm</button>
+        <button class="when-chip" data-when="tom7">Tomorrow 7pm</button>
+        <button class="when-chip" data-when="custom">Pick time</button>
+      </div>
+      <input id="when-custom" type="datetime-local" hidden aria-label="Challenge date and time">
+      <p class="when-summary" id="when-summary"></p>
+    </div>
+
+    <button class="btn btn-primary btn-big" id="btn-start">Start battle
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
+    <p class="fineprint">840 real questions from Darax JAMB Prep · works offline after first load</p>
+
+    <div class="install-banner" id="install-banner" hidden>
+      <div><strong>Get the app</strong><span id="install-text">Install Battle Arena for faster, offline battles.</span></div>
+      <button class="btn btn-teal btn-sm" id="btn-install">Install</button>
+      <button class="dismiss" id="btn-install-dismiss" aria-label="Dismiss">×</button>
+    </div>
+
+    <footer class="foot">Built by <a href="https://theofficialdarasimi.vercel.app" target="_blank" rel="noopener">David Oluwadarasimi</a> · Official Darax · <a href="https://daraxjambprep.vercel.app" target="_blank" rel="noopener">Free JAMB Prep</a></footer>
+  </section>
+
+  <!-- LOBBY -->
+  <section class="screen" id="screen-lobby" aria-label="Challenge lobby">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z" fill="#fff"/></svg></span>
+      <div><strong>Challenge Lobby</strong><small>JAMB Battle Arena</small></div></div>
+    </header>
+    <div class="lobby-card">
+      <p class="eyebrow" id="lobby-eyebrow">You have been challenged</p>
+      <h2 id="lobby-title">Challenge</h2>
+      <p class="lobby-meta" id="lobby-meta"></p>
+      <div class="countdown" id="countdown"><span id="cd-num">--:--</span><small id="cd-label">until battle time</small></div>
+      <p class="lobby-when" id="lobby-when"></p>
+    </div>
+    <label class="field"><span>Your battle name</span>
+      <input id="lobby-name" type="text" maxlength="20" placeholder="e.g. David" autocomplete="name">
+    </label>
+    <button class="btn btn-primary btn-big" id="btn-lobby-start" disabled>Waiting for battle time…</button>
+    <div class="row2">
+      <button class="btn btn-teal" id="btn-lobby-whatsapp">Share on WhatsApp</button>
+      <button class="btn btn-ghost" id="btn-lobby-copy">Copy invite link</button>
+    </div>
+    <div class="row2">
+      <button class="btn btn-ghost btn-sm" id="btn-ics">Add reminder (.ics)</button>
+      <a class="btn btn-ghost btn-sm" id="btn-gcal" target="_blank" rel="noopener">Google Calendar</a>
+    </div>
+    <button class="quit" id="btn-lobby-home">Create your own challenge</button>
+  </section>
+
+  <!-- SEARCHING -->
+  <section class="screen" id="screen-search" aria-label="Finding match">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z" fill="#fff"/></svg></span>
+      <div><strong>Find Match</strong><small>Random online pairing</small></div></div>
+    </header>
+    <div class="search-card">
+      <div class="pulse-ring" aria-hidden="true"><span id="search-avatar">?</span></div>
+      <h2 id="search-title">Finding your opponent…</h2>
+      <p class="search-meta" id="search-meta"></p>
+      <p class="search-stats"><span id="search-elapsed">0:00</span> · <span id="search-waiting">Connecting…</span></p>
+      <div class="search-actions" id="search-actions" hidden>
+        <p>No opponent yet. Wetin you wan do?</p>
+        <button class="btn btn-primary" id="btn-search-bot">Play Maverick Bot instead</button>
+        <div class="row2">
+          <button class="btn btn-ghost" id="btn-search-keep">Keep waiting</button>
+          <button class="btn btn-ghost" id="btn-search-challenge">Challenge a friend</button>
+        </div>
+      </div>
+    </div>
+    <button class="btn btn-ghost btn-big" id="btn-search-cancel">Cancel search</button>
+  </section>
+
+  <!-- BATTLE -->
+  <section class="screen" id="screen-battle" aria-label="Battle">
+    <div class="duel">
+      <div class="duel-side"><span class="avatar you" id="duel-you-avatar">Y</span><div><strong id="duel-you-name">You</strong><small id="duel-you-score">0 pts</small></div></div>
+      <div class="duel-mid"><span id="duel-q">Q1/10</span><div class="duel-bar"><i id="duel-bar-you"></i><i id="duel-bar-bot"></i></div></div>
+      <div class="duel-side right"><div><strong>Maverick Bot</strong><small id="duel-bot-score">0 pts</small></div><span class="avatar bot" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none"><path d="M13 2 4.5 13.5H11L9.5 22 19 9.5h-6.5L13 2Z" fill="#fff"/></svg></span></div>
+    </div>
+
+    <div class="timer-row"><div class="timer-track"><i id="timer-fill"></i></div><span id="timer-num">30</span></div>
+    <p class="banter" id="banter" aria-live="polite">Maverick: Ready when you are.</p>
+
+    <article class="qcard">
+      <p class="qmeta"><span id="q-subject">Chemistry</span> · <span id="q-topic">Topic</span><span class="streak" id="streak" hidden></span></p>
+      <h2 id="q-text">Question</h2>
+    </article>
+
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback" hidden>
+      <p id="feedback-text"></p>
+      <div class="feedback-actions">
+        <button class="btn btn-ghost btn-sm" id="btn-explain" hidden>Explain this with AI</button>
+        <button class="btn btn-primary btn-sm" id="btn-next">Next</button>
+      </div>
+    </div>
+    <button class="quit" id="btn-quit">Quit battle</button>
+  </section>
+
+  <!-- RESULT -->
+  <section class="screen" id="screen-result" aria-label="Result">
+    <div class="result-scroll">
+      <p class="eyebrow center" id="result-eyebrow">Battle complete</p>
+      <h2 class="verdict" id="verdict">You win</h2>
+      <p class="versus" id="versus"></p>
+      <div class="score-hero"><span id="final-score">0</span><small>points</small></div>
+      <div class="stats">
+        <div><strong id="st-correct">0/10</strong><span>Correct</span></div>
+        <div><strong id="st-acc">0%</strong><span>Accuracy</span></div>
+        <div><strong id="st-fast">—</strong><span>Fastest answer</span></div>
+        <div><strong id="st-streak">0</strong><span>Best streak</span></div>
+      </div>
+      <div class="breakdown" id="breakdown"></div>
+      <div class="weak" id="weak-box">
+        <h3>Topics to fix</h3>
+        <div class="chips" id="weak-chips"></div>
+        <p class="coach" id="coach"></p>
+        <a class="btn btn-ghost btn-sm" href="https://daraxjambprep.vercel.app" target="_blank" rel="noopener">Fix them free on Darax JAMB Prep</a>
+      </div>
+    </div>
+    <div class="result-actions">
+      <p class="result-note" id="result-note" hidden></p>
+      <button class="btn btn-teal" id="btn-whatsapp">Challenge on WhatsApp</button>
+      <div class="row2">
+        <button class="btn btn-ghost" id="btn-copy">Copy link</button>
+        <button class="btn btn-primary" id="btn-rematch">Rematch</button>
+      </div>
+      <button class="quit" id="btn-home">Back to home</button>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD overlay -->
+  <div class="overlay" id="overlay-board" hidden>
+    <div class="sheet">
+      <div class="sheet-head"><h2>Leaderboard</h2><button class="dismiss dark" id="btn-board-close" aria-label="Close">×</button></div>
+      <p class="sheet-sub">Top battles on this device. Beat your own best, then challenge a friend.</p>
+      <ol class="board" id="board-list"></ol>
+      <p class="board-empty" id="board-empty">No battles yet on this device. Your first score will land here.</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+</main>
+<script src="config.js"></script>
+<script src="app.js" defer></script>
+</body>
+</html>

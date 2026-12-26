@@ -745,11 +745,28 @@ function joinLobbyChannel(){
     if(payload.from===myId)return;
     startLiveChallenge(payload);
   });
+  ch.on('broadcast',{event:'hello'},({payload})=>{
+    if(payload.id===myId)return;
+    lobbyPeers[payload.id]={metas:[{name:payload.name,role:payload.role}]};
+    ch.send({type:'broadcast',event:'hello-ack',payload:{id:myId,name:lobbyName(),role:c.isHost?'host':'guest'}});
+    tickLobby();
+  });
+  ch.on('broadcast',{event:'hello-ack'},({payload})=>{
+    if(payload.id===myId)return;
+    lobbyPeers[payload.id]={metas:[{name:payload.name,role:payload.role}]};
+    tickLobby();
+  });
   ch.on('broadcast',{event:'accepted'},({payload})=>{
     if(c.isHost)toast(payload.name+' don accept your challenge ✓');
   });
   ch.subscribe(status=>{
-    if(status==='SUBSCRIBED')ch.track({name:lobbyName(),role:c.isHost?'host':'guest',accepted:hasAccepted(c)});
+    if(status==='SUBSCRIBED'){
+      ch.track({name:lobbyName(),role:c.isHost?'host':'guest',accepted:hasAccepted(c)});
+      ch.send({type:'broadcast',event:'hello',payload:{id:myId,name:lobbyName(),role:c.isHost?'host':'guest'}});
+      [800,2000,4000].forEach(ms=>setTimeout(()=>{
+        if(lobbyChannel===ch)ch.send({type:'broadcast',event:'hello',payload:{id:myId,name:lobbyName(),role:c.isHost?'host':'guest'}});
+      },ms));
+    }
   });
 }
 function lobbyPeerList(){
@@ -1009,7 +1026,18 @@ function watchWaiting(){
     try{
       const ch=sb.channel('jba-challenge-'+w.room,{config:{presence:{key:myId},broadcast:{self:false}}});
       waitingChannels[w.room]=ch;
-      ch.on('broadcast',{event:'accepted'},({payload})=>{
+      ch.on('broadcast',{event:'hello'},({payload})=>{
+    if(payload.id===myId)return;
+    lobbyPeers[payload.id]={metas:[{name:payload.name,role:payload.role}]};
+    ch.send({type:'broadcast',event:'hello-ack',payload:{id:myId,name:lobbyName(),role:c.isHost?'host':'guest'}});
+    tickLobby();
+  });
+  ch.on('broadcast',{event:'hello-ack'},({payload})=>{
+    if(payload.id===myId)return;
+    lobbyPeers[payload.id]={metas:[{name:payload.name,role:payload.role}]};
+    tickLobby();
+  });
+  ch.on('broadcast',{event:'accepted'},({payload})=>{
         const list=loadWaiting();const entry=list.find(x=>x.room===w.room);
         if(entry&&!entry.acceptedBy){
           entry.acceptedBy=cleanName(payload.name||'Your friend');storeWaiting(list);renderWaiting();

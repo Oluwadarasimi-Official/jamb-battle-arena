@@ -49,7 +49,7 @@ let department=localStorage.getItem('jba_dept')||'science';
 if(!DEPARTMENTS[department])department='science';
 let selectedSubjects=new Set((localStorage.getItem('jba_subjects')||'').split(',').filter(id=>DEPARTMENTS[department].includes(id)));
 if(!selectedSubjects.size)selectedSubjects=new Set(DEPT_DEFAULT[department]);
-let qCount=10, mode='bot', whenChoice='now';
+let qCount=10, mode='bot', whenChoice='now', difficulty=localStorage.getItem('jba_difficulty')||'hard';
 let battle=null, challenge=null, match=null;
 const params=new URLSearchParams(location.search);
 const myId='p'+Math.random().toString(36).slice(2,10);
@@ -89,6 +89,13 @@ $('#dept-seg').addEventListener('click',e=>{
   selectedSubjects=new Set(DEPT_DEFAULT[department]);
   renderSubjects();
   toast(department==='arts'?'Arts subjects loaded':department==='commercial'?'Commercial subjects loaded':'Science subjects loaded');
+});
+$$('#difficulty-seg .seg').forEach(x=>x.classList.toggle('active',x.dataset.difficulty===difficulty));
+$('#difficulty-seg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-difficulty]');if(!b)return;
+  difficulty=b.dataset.difficulty;localStorage.setItem('jba_difficulty',difficulty);
+  $$('#difficulty-seg .seg').forEach(x=>x.classList.toggle('active',x===b));
+  toast(difficulty==='hard'?'JAMB Hard: complex past-question style':'Standard level');
 });
 $('#count-seg').addEventListener('click',e=>{
   const b=e.target.closest('[data-count]');if(!b)return;
@@ -170,7 +177,14 @@ async function buildSet(subjects,count,seedStr){
   for(let i=0;i<subjects.length;i++){
     const sub=subjects[i], take=base+(i<extra?1:0);
     const bank=await loadSubject(sub);
-    const ids=shuffle([...bank.keys()],seedStr?rng(hashSeed(seedStr+':'+sub)):Math.random).slice(0,take);
+    let pool=[...bank.keys()];
+    if(difficulty==='hard'){
+      const score=q=>q.q.length+ (q.q.match(/\d/g)||[]).length*8 +
+        (/calculate|except|not correct|most likely|best|deduce|infer|therefore|ratio|percentage/i.test(q.q)?45:0) +
+        q.o.join('').length/4;
+      pool=pool.sort((a,b)=>score(bank[b])-score(bank[a])).slice(0,Math.max(60,Math.floor(bank.length*0.4)));
+    }
+    const ids=shuffle(pool,seedStr?rng(hashSeed(seedStr+':'+sub)):Math.random).slice(0,take);
     items.push(...ids.map(id=>({subject:sub,id})));
   }
   return shuffle(items,r);

@@ -29,7 +29,7 @@ const BANTER={
   start:['Ready when you are. No pressure… small pressure.','I have done this before sha.','May the fastest brain win.'],
   youRight:['Okay okay, that one enter.','Sharp. I see you.','Hmm. Lucky guess? We shall see.','You dey hot o.'],
   youWrong:['Ouch. That one pain small.','No wahala, next one na your own.','I go pretend say I no see that.','Shake am off, champion.'],
-  botRight:['Maverick no dey miss that kind.','That one na my territory.','Easy points for the bot.'],
+  botRight:['Maverick no dey miss that kind.','That one na my territory.','That one na my own.'],
   timeout:['Time don go! Speed na part of the game.','Clock no dey wait anybody.']
 };
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -220,7 +220,7 @@ function setBanter(t,human){
 }
 function updateDuel(){
   const b=battle;
-  $('#duel-you-score').textContent=b.score+' pts';
+  $('#duel-you-score').textContent=b.correct+' correct · '+b.score+' pts';
   $('#duel-bot-score').textContent=b.oppScore+' pts';
   const total=b.score+b.oppScore;
   const you=total?Math.round(b.score/total*100):50;
@@ -264,7 +264,7 @@ function resolveBot(){
   const b=battle;if(!b||!b.botPlan||b.botPlan.done)return;
   b.botPlan.done=true;clearTimeout(b.botTimer);
   if(b.botPlan.correct){
-    b.oppScore+=100+Math.round(Math.max(0,30-b.botPlan.delay/1000)*5);
+    b.oppScore+=100+Math.round(Math.max(0,30-b.botPlan.delay/1000)/30*10);
     if(!b.answered)setBanter(pick(BANTER.botRight));
   }
   updateDuel();
@@ -288,7 +288,7 @@ function answer(choice){
   if(right){
     b.correct++;b.perSubject[q.subject].correct++;
     b.streak++;b.bestStreak=Math.max(b.bestStreak,b.streak);
-    gained=100+Math.round(Math.max(0,30-timeUsed)*5)+Math.min(50,(b.streak-1)*10);
+    gained=100+Math.round(Math.max(0,30-timeUsed)/30*10);
     b.score+=gained;
     if(b.fastest===null||timeUsed<b.fastest)b.fastest=timeUsed;
     if(!b.opp)setBanter(pick(BANTER.youRight));
@@ -358,7 +358,7 @@ function renderResult(){
     const board=JSON.parse(localStorage.getItem('jba_board')||'[]');
     board.push({name:b.name,subject:subjectsLabel(b.subjects),score:b.score,correct:b.correct,
       total:b.questions.length,date:Date.now()});
-    board.sort((x,y)=>y.score-x.score);
+    board.sort((x,y)=>(y.correct-x.correct)||(y.score-x.score));
     localStorage.setItem('jba_board',JSON.stringify(board.slice(0,30)));
   }catch{}
   const opp=b.opp,total=b.questions.length;
@@ -366,10 +366,10 @@ function renderResult(){
   if(opp){
     verdict=b.oppGone&&b.score>=b.oppScore?'You win — opponent left':
       b.score>b.oppScore?'You win':b.score<b.oppScore?`${opp.name} wins`:'Draw';
-    $('#versus').textContent=`${b.name} ${b.score} pts vs ${opp.name} ${b.oppScore} pts · ${subjectsLabel(b.subjects)}`;
+    $('#versus').textContent=`${b.name} ${b.correct}/${total} correct (${b.score} pts) vs ${opp.name} ${b.oppScore} pts · ${subjectsLabel(b.subjects)}`;
   }else{
     verdict=b.score>b.oppScore?'You beat Maverick':b.score<b.oppScore?'Maverick wins':'Draw with Maverick';
-    $('#versus').textContent=`${b.name} ${b.score} pts vs Maverick Bot ${b.oppScore} pts · ${subjectsLabel(b.subjects)}`;
+    $('#versus').textContent=`${b.name} ${b.correct}/${total} correct (${b.score} pts) vs Maverick Bot ${b.oppScore} pts · ${subjectsLabel(b.subjects)}`;
   }
   $('#verdict').textContent=verdict;
   $('#final-score').textContent=b.score;
@@ -399,8 +399,8 @@ function renderResult(){
     'Challenge a friend with these same questions.';
   $('#btn-whatsapp').textContent=isInvite?'Send result on WhatsApp':'Challenge on WhatsApp';
   const shareText=isInvite
-    ?`I don finish our JAMB Battle Arena challenge: ${b.score} pts (${b.correct}/${total}) for ${subjectsLabel(b.subjects)}. Open am make you see who win: ${backURL}`
-    :`I score ${b.score} pts (${b.correct}/${total}) for ${subjectsLabel(b.subjects)} on JAMB Battle Arena. Beat me on the same questions: ${freshURL}`;
+    ?`I don finish our JAMB Battle Arena challenge: ${b.correct}/${total} correct (${b.score} pts) for ${subjectsLabel(b.subjects)}. Open am make you see who win: ${backURL}`
+    :`I score ${b.correct}/${total} correct (${b.score} pts) for ${subjectsLabel(b.subjects)} on JAMB Battle Arena. Beat me on the same questions: ${freshURL}`;
   $('#btn-whatsapp').onclick=()=>window.open('https://wa.me/?text='+encodeURIComponent(shareText),'_blank');
   $('#btn-copy').onclick=async()=>{
     const url=isInvite?backURL:freshURL;
@@ -602,7 +602,7 @@ async function joinMatchRoom(payload,oppName){
     if(!battle||p.id===myId)return;
     battle.oppScore=p.score;battle.oppAnswered=p.answered;
     updateDuel();
-    setBanter(`${match.opp.name} don answer ${p.answered}/${battle.questions.length} — ${p.score} pts`,true);
+    setBanter(`${match.opp.name} don answer ${p.answered}/${battle.questions.length} — ${p.correct} correct (${p.score} pts)`,true);
   });
   ch.on('broadcast',{event:'finished'},({payload:p})=>{
     if(!battle||p.id===myId)return;
@@ -724,7 +724,7 @@ function openLobby(){
   $('#lobby-eyebrow').textContent=c.isHost?'Your challenge is ready':`${c.host} challenged you`;
   $('#lobby-title').textContent=`${subjectsLabel(c.subjects)} Battle`;
   $('#lobby-meta').textContent=c.hostScore!==null&&c.hostScore!==undefined
-    ?`${c.host} scored ${c.hostScore} pts (${c.hostCorrect}/${c.items.length}). Same questions — beat am.`
+    ?`${c.host} scored ${c.hostCorrect}/${c.items.length} correct (${c.hostScore} pts). Same questions — beat am.`
     :`${c.items.length} questions · 30 seconds each · same questions for both players.`;
   const localTz=Intl.DateTimeFormat().resolvedOptions().timeZone;
   $('#lobby-when').innerHTML=c.time
@@ -781,7 +781,7 @@ $('#btn-lobby-start').addEventListener('click',()=>{
   if(c.time&&Date.now()<c.time){toast('Battle never open — wait for the time');return}
   clearInterval(lobbyTimer);
   const opp=(c.hostScore!==null&&c.hostScore!==undefined&&!c.isHost)
-    ?{name:c.host,score:c.hostScore}:null;
+    ?{name:c.host,score:c.hostScore,correct:c.hostCorrect}:null;
   startBattle({subjects:c.subjects,items:c.items,name:playerName(true),opp,seedBase:c.room});
 });
 $('#btn-lobby-copy').addEventListener('click',async()=>{
@@ -820,7 +820,7 @@ function renderBoard(){
   $('#board-list').innerHTML=board.slice(0,10).map((r,i)=>`
     <li><span class="rank">${i+1}</span><div class="who"><strong>${esc(r.name)}</strong>
     <small>${esc(r.subject)} · ${r.correct}/${r.total||10} · ${new Date(r.date).toLocaleDateString()}</small></div>
-    <span class="pts">${r.score}</span></li>`).join('');
+    <span class="pts">${r.correct}/${r.total||10} · ${r.score}pts</span></li>`).join('');
 }
 $('#btn-board').addEventListener('click',()=>{renderBoard();$('#overlay-board').hidden=false});
 $('#btn-board-close').addEventListener('click',()=>$('#overlay-board').hidden=true);

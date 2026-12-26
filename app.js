@@ -569,7 +569,7 @@ async function findMatch(name){
   ch.on('presence',{event:'sync'},()=>{
     if(!match||match.started)return;
     const state=ch.presenceState();
-    const waiting=Object.entries(state).map(([id,metas])=>({id,...metas[0]}))
+    const waiting=Object.entries(state).map(([id,v])=>({id,...((v&&v.metas&&v.metas[0])||(Array.isArray(v)?v[0]:{})||{})}))
       .filter(p=>p.setupKey===setupKey)
       .sort((a,b)=>(a.joinedAt-b.joinedAt)||a.id.localeCompare(b.id));
     $('#search-waiting').textContent=waiting.length<=1?'You be first for queue — waiting for opponent…'

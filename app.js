@@ -19,6 +19,7 @@ const SUBJECTS={
   accounting:{name:'Accounting',full:'Accounting',color:'#4d7c0f',bg:'#ecfccb',icon:'<path d="M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" fill="none" stroke="COLOR" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'}
 
 };
+const BANK_COUNTS={english:610,biology:610,chemistry:610,physics:610,mathematics:610,'agricultural-science':300,geography:610,'computer-studies':210,literature:610,government:610,crs:610,irs:380,yoruba:210,economics:610,commerce:610,accounting:610};
 const DEPARTMENTS={
  science:['english','biology','chemistry','physics','mathematics','agricultural-science','geography','computer-studies'],
  arts:['english','literature','government','crs','irs','yoruba'],
@@ -60,7 +61,7 @@ function renderSubjects(){
     <button class="subject ${selectedSubjects.has(id)?'selected':''}" data-subject="${id}" aria-pressed="${selectedSubjects.has(id)}">
       <span class="check">${selectedSubjects.has(id)?'✓':''}</span>
       <span class="s-icon" style="background:${s.bg}"><svg viewBox="0 0 24 24" width="19" height="19">${s.icon.replaceAll('COLOR',s.color)}</svg></span>
-      <span class="s-text"><strong>${s.name}</strong><small>210 questions</small></span>
+      <span class="s-text"><strong>${s.name}</strong><small>${BANK_COUNTS[id]} questions</small></span>
     </button>`).join('');
   const n=selectedSubjects.size;
   $('#subject-count').textContent=`${n} of 4 subject${n>1?'s':''} selected`;
@@ -1023,7 +1024,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkWait
     const items=(params.get('q')||'').split(',').map(part=>{
       const [subject,id]=part.includes(':')?part.split(':'):[subjects[0],part];
       return{subject,id:Number(id)};
-    }).filter(i=>SUBJECTS[i.subject]&&Number.isInteger(i.id)&&i.id>=0&&i.id<210);
+    }).filter(i=>SUBJECTS[i.subject]&&Number.isInteger(i.id)&&i.id>=0&&i.id<(BANK_COUNTS[i.subject]||1000));
     if(subjects.length&&items.length>=5){
       challenge={room:params.get('room')||'invite',subjects,items,
         host:cleanName(params.get('n')||'A friend'),

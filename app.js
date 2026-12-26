@@ -730,7 +730,44 @@ $('#btn-start').addEventListener('click',async()=>{
 });
 
 /* ---------- lobby / invite ---------- */
-let lobbyTimer=null;
+let lobbyTimer=null, lobbyChannel=null, lobbyPeers={};
+function lobbyName(){return playerName(true)}
+function joinLobbyChannel(){
+  const c=challenge;if(!c||!c.room)return;
+  if(lobbyChannel){sbClient.removeChannel(lobbyChannel);lobbyChannel=null}
+  lobbyPeers={};
+  const ch=sbClient.channel('jba-challenge-'+c.room,{config:{presence:{key:myId},broadcast:{self:false}}});
+  lobbyChannel=ch;
+  ch.on('presence',{event:'sync'},()=>{
+    lobbyPeers=ch.presenceState();tickLobby();
+  });
+  ch.on('broadcast',{event:'start'},({payload})=>{
+    if(payload.from===myId)return;
+    startLiveChallenge(payload);
+  });
+  ch.on('broadcast',{event:'accepted'},({payload})=>{
+    if(c.isHost)toast(payload.name+' don accept your challenge ✓');
+  });
+  ch.subscribe(status=>{
+    if(status==='SUBSCRIBED')ch.track({name:lobbyName(),role:c.isHost?'host':'guest',accepted:hasAccepted(c)});
+  });
+}
+function lobbyPeerList(){
+  return Object.entries(lobbyPeers).map(([id,v])=>({id,...((v&&v.metas&&v.metas[0])||{})}));
+}
+function startLiveChallenge(payload){
+  const c=challenge;if(!c)return;
+  clearInterval(lobbyTimer);
+  match={name:lobbyName(),subjects:c.subjects,count:c.items.length,started:false,timers:[],
+    rematchMine:false,rematchTheirs:false,queueChannel:null,matchChannel:null};
+  show('screen-search');
+  $('#search-title').textContent='Both players connected ✓';
+  $('#search-meta').textContent=subjectsLabel(c.subjects)+' · '+c.items.length+' questions';
+  $('#search-actions').hidden=true;
+  joinMatchRoom({room:c.room,hostId:payload.hostId,guestId:payload.guestId,
+    subjects:c.subjects,count:c.items.length,startAt:payload.startAt},
+    payload.from===myId?payload.oppName:payload.fromName);
+}
 function inviteURL(){return challengeURL({subjects:challenge.subjects,items:challenge.items,name:challenge.host,
   score:challenge.hostScore,correct:challenge.hostCorrect,time:challenge.time,room:challenge.room})}
 function openLobby(){
@@ -751,7 +788,7 @@ function openLobby(){
     details:`${subjectsLabel(c.subjects)} challenge — join here: ${inviteURL()}`});
   $('#btn-gcal').href='https://calendar.google.com/calendar/render?'+gcal;
   if(c.isHost)saveWaiting(c);
-  updateAcceptBtn();
+  updateAcceptBtn();joinLobbyChannel();
   show('screen-lobby');
   clearInterval(lobbyTimer);tickLobby();lobbyTimer=setInterval(tickLobby,500);
 }
@@ -770,7 +807,13 @@ function tickLobby(){
     const graceEnd=c.time?c.time+30*60*1000:Infinity;
     if(now<=graceEnd){
       $('#cd-num').textContent='LIVE';$('#cd-label').textContent='battle don open';
-      btn.disabled=!hasAccepted(c);btn.textContent=hasAccepted(c)?'Start battle':'Accept challenge first';
+      const peers=lobbyPeerList();
+      const both=peers.length>=2;
+      const others=peers.filter(p=>p.id!==myId).map(p=>p.name||'Opponent');
+      $('#lobby-live').textContent=both?'Connected: You vs '+others.join(', ')+' ✓ — una fit start now'
+        :'Waiting for your friend to open the link and connect… ('+peers.length+'/2 connected)';
+      btn.disabled=!(hasAccepted(c)&&both);
+      btn.textContent=!hasAccepted(c)?'Accept challenge first':both?'Start battle — connect us':'Waiting for friend to connect…';
     }else{
       $('#cd-num').textContent='—';$('#cd-label').textContent='challenge time don pass';
       btn.disabled=false;btn.textContent='Play am as practice';
@@ -778,6 +821,10 @@ function tickLobby(){
     }
     return;
   }
+  const peers=lobbyPeerList();
+  const others=peers.filter(p=>p.id!==myId).map(p=>p.name||'Opponent');
+  $('#lobby-live').textContent=peers.length>=2?'Connected: You vs '+others.join(', ')+' ✓ — battle go start for the time above'
+    :'Waiting for your friend to open the link and connect… ('+peers.length+'/2 connected)';
   const diff=c.time-now;
   const h=Math.floor(diff/3600000),m=Math.floor(diff%3600000/60000),s=Math.floor(diff%60000/1000);
   $('#cd-num').textContent=(h>0?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
@@ -787,17 +834,20 @@ function tickLobby(){
 $('#btn-lobby-accept').addEventListener('click',()=>{
   const c=challenge;if(!c||c.isHost)return;
   localStorage.setItem('jba_accepted_'+c.room,'1');
-  saveWaiting(c);broadcastAccepted(c);updateAcceptBtn();tickLobby();
+  saveWaiting(c);broadcastAccepted(c);updateAcceptBtn();joinLobbyChannel();tickLobby();
   toast('Challenge accepted — '+c.host+' go see say you don accept');
   if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(updateNotifyBtn);
 });
 $('#btn-lobby-start').addEventListener('click',()=>{
   const c=challenge;if(!c)return;
   if(c.time&&Date.now()<c.time){toast('Battle never open — wait for the time');return}
-  clearInterval(lobbyTimer);
-  const opp=(c.hostScore!==null&&c.hostScore!==undefined&&!c.isHost)
-    ?{name:c.host,score:c.hostScore,correct:c.hostCorrect}:null;
-  startBattle({subjects:c.subjects,items:c.items,name:playerName(true),opp,seedBase:c.room});
+  const peers=lobbyPeerList().filter(p=>p.id!==myId);
+  if(!peers.length){toast('Your friend never connect yet — make dem open the link');return}
+  const opp=peers[0];
+  const payload={from:myId,fromName:lobbyName(),oppName:opp.name||'Opponent',
+    hostId:c.isHost?myId:opp.id,guestId:c.isHost?opp.id:myId,startAt:Date.now()+3500};
+  if(lobbyChannel)lobbyChannel.send({type:'broadcast',event:'start',payload});
+  startLiveChallenge(payload);
 });
 $('#btn-lobby-copy').addEventListener('click',async()=>{
   try{await navigator.clipboard.writeText(inviteURL());toast('Invite link copied')}
